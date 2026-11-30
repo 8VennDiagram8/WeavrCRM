@@ -57,6 +57,11 @@ export const NAV = [
     { id: 'budgets', label: 'Budgets', icon: 'wallet' },
     { id: 'settings', label: 'Settings', icon: 'settings' },
   ] },
+  { group: 'Founder', items: [
+    { id: 'founder-dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+    { id: 'all-users', label: 'All Users', icon: 'users-round' },
+    { id: 'user-feedback', label: 'User Feedback', icon: 'message-square-text' },
+  ] },
 ] as const
 
 export const PAGE_META: Record<string, { title: string; subtitle: string }> = {
@@ -72,4 +77,7 @@ export const PAGE_META: Record<string, { title: string; subtitle: string }> = {
   reports: { title: 'Reports', subtitle: 'Insights & analytics' },
   budgets: { title: 'Budgets', subtitle: 'Track spending and forecasts' },
   settings: { title: 'Settings', subtitle: 'Configure your workspace' },
+  'founder-dashboard': { title: 'Dashboard', subtitle: 'Founder overview of your workspace' },
+  'all-users': { title: 'All Users', subtitle: 'Manage workspace members' },
+  'user-feedback': { title: 'User Feedback', subtitle: 'Listen to what your users are saying' },
 }

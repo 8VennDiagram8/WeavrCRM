@@ -24,7 +24,7 @@ Open `http://localhost:5173`. The workspace starts **completely empty** — ther
 ## Supabase & authentication
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. Open the **SQL Editor** and run [`supabase/schema.sql`](supabase/schema.sql). It creates all nine tables and restricts access to authenticated users.
+2. Open the **SQL Editor** and run [`supabase/schema.sql`](supabase/schema.sql). It creates all tables (including workspace members and user feedback) and restricts access to authenticated users.
 3. In **Authentication → Providers**, make sure **Email** is enabled. Disable email confirmation if you want instant sign-in, or keep it on to verify new accounts by email.
 4. Copy `.env.example` to `.env.local` and fill in your project URL and anon key:
 
@@ -60,9 +60,9 @@ git push -u origin main
 
 ## Features
 
-- Sidebar exactly as specified: Home, Inbox, **Internal Ops** (Dashboard, Tasks, Team Chat, Training), **Field Ops** (Contacts, Leads, Appointments), **Admin** (Reports, Budgets, Settings)
+- Sidebar: Home, Inbox, **Internal Ops** (Dashboard, Tasks, Team Chat, Training), **Field Ops** (Contacts, Leads, Appointments), **Admin** (Reports, Budgets, Settings), **Founder** (Dashboard, All Users, User Feedback)
 - 12 responsive views with charts, tables, calendar, chat, kanban pipeline, and modals
-- Add/delete contacts, tasks, deals, and appointments; toggle tasks; drag deals between stages; read/delete mail; send chat messages
+- Add/delete contacts, tasks, deals, appointments, workspace members, and feedback; toggle tasks; drag deals between stages; update feedback status; read/delete mail; send chat messages
 - Supabase Auth sign in/sign up with protected routes, session restore, and sign out
 - Global search (`⌘/Ctrl + K`), notifications, Quick Add, light/dark theme
 - Shared data layer (`src/data/store.tsx`) with optimistic updates, Supabase sync, and localStorage fallback

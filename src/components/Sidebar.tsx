@@ -1,7 +1,7 @@
 import {
   BarChart3, CalendarDays, ChevronRight, GraduationCap, Home,
-  Inbox, LayoutGrid, ListChecks, LogOut, MessagesSquare, Settings, Target, UserRound, Users, Wallet, X,
-  type LucideIcon,
+  Inbox, LayoutDashboard, LayoutGrid, ListChecks, LogOut, MessageSquareText, MessagesSquare,
+  Settings, Target, UserRound, Users, UsersRound, Wallet, X, type LucideIcon,
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
@@ -13,7 +13,8 @@ const ICONS: Record<string, LucideIcon> = {
   home: Home, inbox: Inbox, 'layout-grid': LayoutGrid, 'list-checks': ListChecks,
   'messages-square': MessagesSquare, 'graduation-cap': GraduationCap, users: Users,
   target: Target, 'calendar-days': CalendarDays, 'chart-no-axes-column-increasing': BarChart3,
-  wallet: Wallet, settings: Settings,
+  wallet: Wallet, settings: Settings, 'layout-dashboard': LayoutDashboard,
+  'users-round': UsersRound, 'message-square-text': MessageSquareText,
 }
 
 export function BrandMark() {

@@ -4,7 +4,7 @@ import { emptyDB } from './empty'
 import { supabase } from '../lib/supabase'
 import { uid } from '../lib/utils'
 import type {
-  Appointment, Budget, Contact, DBShape, ID, Lead, Mail, Stage, Task,
+  Appointment, Budget, Contact, DBShape, Feedback, FeedbackStatus, ID, Lead, Mail, Member, Stage, Task,
 } from '../types'
 import type { ChatThread } from '../types'
 
@@ -31,6 +31,8 @@ const loaders: Loader[] = [
   { key: 'notifications', table: 'notifications', map: r => ({ id: r.id, text: r.text, time: r.time, icon: r.icon }) },
   { key: 'training', table: 'training_courses', map: r => ({ id: r.id, title: r.title, desc: r.desc, progress: r.progress, color: r.color, icon: r.icon }) },
   { key: 'budgets', table: 'budgets', map: r => ({ id: r.id, name: r.name, spent: Number(r.spent), total: Number(r.total) }) },
+  { key: 'members', table: 'workspace_members', map: r => ({ id: r.id, name: r.name, email: r.email, role: r.role, active: r.active }) },
+  { key: 'feedback', table: 'user_feedback', map: r => ({ id: r.id, author: r.author, type: r.type, message: r.message, status: r.status, createdAt: r.created_at }) },
 ]
 
 function push(table: string, row: Row) {
@@ -70,6 +72,11 @@ interface StoreValue {
   removeBudget: (id: ID) => void
   addMail: (input: Omit<Mail, 'id'>) => void
   addThread: (name: string) => ID
+  addMember: (input: Omit<Member, 'id'>) => void
+  removeMember: (id: ID) => void
+  addFeedback: (input: Omit<Feedback, 'id'>) => void
+  updateFeedbackStatus: (id: ID, status: FeedbackStatus) => void
+  removeFeedback: (id: ID) => void
 }
 
 const StoreContext = createContext<StoreValue | null>(null)
@@ -216,12 +223,39 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return row.id
   }
 
+  const addMember = (input: Omit<Member, 'id'>) => {
+    const row: Member = { id: uid(), ...input }
+    setDb({ ...db, members: [...db.members, row] })
+    push('workspace_members', row)
+  }
+  const removeMember = (id: ID) => {
+    setDb({ ...db, members: db.members.filter(m => m.id !== id) })
+    drop('workspace_members', id)
+  }
+
+  const addFeedback = (input: Omit<Feedback, 'id'>) => {
+    const row: Feedback = { id: uid(), ...input }
+    setDb({ ...db, feedback: [row, ...db.feedback] })
+    push('user_feedback', { id: row.id, author: row.author, type: row.type, message: row.message, status: row.status, created_at: row.createdAt })
+  }
+  const updateFeedbackStatus = (id: ID, status: FeedbackStatus) => {
+    const next = db.feedback.map(f => f.id === id ? { ...f, status } : f)
+    setDb({ ...db, feedback: next })
+    const updated = next.find(f => f.id === id)
+    if (updated) push('user_feedback', { id: updated.id, author: updated.author, type: updated.type, message: updated.message, status: updated.status, created_at: updated.createdAt })
+  }
+  const removeFeedback = (id: ID) => {
+    setDb({ ...db, feedback: db.feedback.filter(f => f.id !== id) })
+    drop('user_feedback', id)
+  }
+
   const value: StoreValue = {
     db, loading, source: authenticated ? 'supabase' : 'local',
     addContact, removeContact, addTask, toggleTask, removeTask,
     addLead, moveLead, removeLead, addAppointment, removeAppointment,
     readMail, removeMail, sendMessage, clearNotifications, advanceCourse,
     addBudget, removeBudget, addMail, addThread,
+    addMember, removeMember, addFeedback, updateFeedbackStatus, removeFeedback,
   }
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

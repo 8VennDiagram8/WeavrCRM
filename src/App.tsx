@@ -15,12 +15,16 @@ import { Appointments } from './pages/Appointments'
 import { Reports } from './pages/Reports'
 import { Budgets } from './pages/Budgets'
 import { Settings } from './pages/Settings'
+import { FounderDashboard } from './pages/FounderDashboard'
+import { AllUsers } from './pages/AllUsers'
+import { UserFeedback } from './pages/UserFeedback'
 import { SignInPage, SignUpPage } from './pages/Auth'
 
 const PAGES: Record<string, () => ReactNode> = {
   home: Home, inbox: Inbox, dashboard: Dashboard, tasks: Tasks,
   chat: Chat, training: Training, contacts: Contacts, leads: Leads,
   appointments: Appointments, reports: Reports, budgets: Budgets,
+  'founder-dashboard': FounderDashboard, 'all-users': AllUsers, 'user-feedback': UserFeedback,
 }
 
 export default function App() {

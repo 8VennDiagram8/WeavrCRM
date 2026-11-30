@@ -92,6 +92,26 @@ export interface Budget {
   total: number
 }
 
+export type MemberRole = 'Founder' | 'Admin' | 'Manager' | 'Member'
+export type FeedbackStatus = 'New' | 'Reviewed' | 'Planned' | 'Closed'
+
+export interface Member {
+  id: ID
+  name: string
+  email: string
+  role: MemberRole
+  active: boolean
+}
+
+export interface Feedback {
+  id: ID
+  author: string
+  type: 'Idea' | 'Bug' | 'Praise' | 'Question'
+  message: string
+  status: FeedbackStatus
+  createdAt: string
+}
+
 export interface DBShape {
   contacts: Contact[]
   leads: Lead[]
@@ -102,4 +122,6 @@ export interface DBShape {
   notifications: AppNotification[]
   training: Course[]
   budgets: Budget[]
+  members: Member[]
+  feedback: Feedback[]
 }

@@ -88,6 +88,24 @@ create table if not exists public.budgets (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.workspace_members (
+  id text primary key,
+  name text not null,
+  email text not null,
+  role text not null default 'Member',
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.user_feedback (
+  id text primary key,
+  author text not null,
+  type text not null default 'Idea',
+  message text not null,
+  status text not null default 'New',
+  created_at timestamptz not null default now()
+);
+
 -- Row Level Security — only signed-in users can read or write workspace data.
 -- This is a single shared workspace. For multi-tenant use, add a user_id column
 -- to each table and scope policies with using (user_id = auth.uid()).
@@ -97,7 +115,8 @@ declare
 begin
   foreach t in array array[
     'contacts', 'leads', 'tasks', 'inbox_messages', 'chat_threads',
-    'appointments', 'notifications', 'training_courses', 'budgets'
+    'appointments', 'notifications', 'training_courses', 'budgets',
+    'workspace_members', 'user_feedback'
   ] loop
     execute format('alter table public.%I enable row level security', t);
     execute format(
