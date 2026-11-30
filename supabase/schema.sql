@@ -88,10 +88,9 @@ create table if not exists public.budgets (
   created_at timestamptz not null default now()
 );
 
--- Row Level Security.
--- The policies below allow the demo to work with the public anon key.
--- IMPORTANT: before going to production, add authentication and replace these
--- policies with ones scoped to auth.uid() (e.g. using(owner = auth.uid())).
+-- Row Level Security — only signed-in users can read or write workspace data.
+-- This is a single shared workspace. For multi-tenant use, add a user_id column
+-- to each table and scope policies with using (user_id = auth.uid()).
 do $$
 declare
   t text;
@@ -105,7 +104,10 @@ begin
       'drop policy if exists "demo full access" on public.%I', t
     );
     execute format(
-      'create policy "demo full access" on public.%I for all to anon, authenticated using (true) with check (true)', t
+      'drop policy if exists "authenticated access" on public.%I', t
+    );
+    execute format(
+      'create policy "authenticated access" on public.%I for all to authenticated using (true) with check (true)', t
     );
   end loop;
 end $$;

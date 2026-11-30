@@ -1,17 +1,29 @@
 import type { FormEvent } from 'react'
-import { Check, Moon, Sun, UserRound } from 'lucide-react'
+import { Check, LogOut, Moon, Sun, UserRound } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
 import { isSupabaseConfigured } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { Button, Card, CardHead, Field, PageHead, Tag } from '../components/ui'
 
 export function Settings({ theme, onToggleTheme }: { theme: 'dark' | 'light'; onToggleTheme: () => void }) {
   const { notify } = useToast()
+  const { mode, email, signOut } = useAuth()
+  const navigate = useNavigate()
 
   const save = (e: FormEvent) => { e.preventDefault(); notify('Settings saved successfully', 'good') }
+  const signOutNow = async () => {
+    try { await signOut(); navigate('/signin'); notify('Signed out', 'good') }
+    catch (err) { notify(err instanceof Error ? err.message : 'Unable to sign out', 'bad') }
+  }
 
   return (
     <div className="animate-rise">
-      <PageHead title="Settings" subtitle="Configure your workspace and preferences" />
+      <PageHead
+        title="Settings"
+        subtitle="Configure your workspace and preferences"
+        actions={mode === 'supabase' ? <Button size="sm" onClick={signOutNow}><LogOut size={14} /> Sign out</Button> : undefined}
+      />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHead title="Profile" subtitle="Your personal information" />
@@ -27,7 +39,7 @@ export function Settings({ theme, onToggleTheme }: { theme: 'dark' | 'light'; on
               <Field label="First name"><input className="input" /></Field>
               <Field label="Last name"><input className="input" /></Field>
             </div>
-            <Field label="Email address"><input className="input" type="email" /></Field>
+            <Field label="Email address"><input className="input" type="email" defaultValue={email ?? ''} /></Field>
             <Field label="Role"><select className="input" defaultValue=""><option value="">Select a role</option><option>Sales Manager</option><option>Sales Representative</option><option>Administrator</option></select></Field>
             <Button variant="accent" size="sm" type="submit"><Check size={14} /> Save changes</Button>
           </form>

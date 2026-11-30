@@ -1,10 +1,12 @@
 import {
   BarChart3, CalendarDays, ChevronRight, GraduationCap, Home,
-  Inbox, LayoutGrid, ListChecks, MessagesSquare, Settings, Target, UserRound, Users, Wallet, X,
+  Inbox, LayoutGrid, ListChecks, LogOut, MessagesSquare, Settings, Target, UserRound, Users, Wallet, X,
   type LucideIcon,
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
 import { useStore } from '../data/store'
+import { useToast } from './Toast'
 import { cx, NAV } from '../lib/utils'
 
 const ICONS: Record<string, LucideIcon> = {
@@ -14,7 +16,7 @@ const ICONS: Record<string, LucideIcon> = {
   wallet: Wallet, settings: Settings,
 }
 
-function BrandMark() {
+export function BrandMark() {
   return (
     <div className="grid h-[38px] w-[38px] flex-none place-items-center rounded-[11px] border border-line-strong bg-gradient-to-br from-[#1b2214] to-[#101409] shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_6px_16px_rgba(0,0,0,.4)]">
       <svg viewBox="0 0 32 32" width="27" height="27" aria-hidden="true">
@@ -35,6 +37,8 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { db } = useStore()
+  const { mode, email, signOut } = useAuth()
+  const { notify } = useToast()
   const route = pathname.replace('/', '') || 'home'
   const badges: Record<string, number> = {
     inbox: db.inbox.filter(m => m.unread).length,
@@ -104,10 +108,21 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           <span className="grid h-8 w-8 place-items-center rounded-[9px] border border-line bg-panel3 text-muted"><UserRound size={17} /></span>
           <span className="min-w-0 leading-tight">
             <span className="block text-xs font-semibold">Your account</span>
-            <span className="block text-[10.5px] text-muted">Open settings</span>
+            <span className="block max-w-[150px] truncate text-[10.5px] text-muted">{email ?? 'Open settings'}</span>
           </span>
           <ChevronRight size={16} className="ml-auto rotate-90 text-muted" />
         </button>
+        {mode === 'supabase' && (
+          <button
+            className="mt-1.5 flex w-full items-center gap-2.5 rounded-[9px] px-3 py-2 text-left text-[12px] text-muted hover:bg-bad/10 hover:text-bad"
+            onClick={async () => {
+              try { await signOut(); navigate('/signin'); notify('Signed out', 'good') }
+              catch (err) { notify(err instanceof Error ? err.message : 'Unable to sign out', 'bad') }
+            }}
+          >
+            <LogOut size={15} /> Sign out
+          </button>
+        )}
       </div>
     </aside>
   )

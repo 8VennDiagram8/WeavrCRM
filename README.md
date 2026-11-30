@@ -21,20 +21,23 @@ Open `http://localhost:5173`. The workspace starts **completely empty** — ther
 | `npm run build` | Typecheck (`tsc --noEmit`) and build to `dist/` |
 | `npm run preview` | Preview the production build |
 
-## Supabase setup
+## Supabase & authentication
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. Open the **SQL Editor** and run [`supabase/schema.sql`](supabase/schema.sql). It creates all nine tables and permissive demo RLS policies.
-3. Copy `.env.example` to `.env.local` and fill in your project URL and anon key:
+2. Open the **SQL Editor** and run [`supabase/schema.sql`](supabase/schema.sql). It creates all nine tables and restricts access to authenticated users.
+3. In **Authentication → Providers**, make sure **Email** is enabled. Disable email confirmation if you want instant sign-in, or keep it on to verify new accounts by email.
+4. Copy `.env.example` to `.env.local` and fill in your project URL and anon key:
 
    ```env
    VITE_SUPABASE_URL=https://your-project.supabase.co
    VITE_SUPABASE_ANON_KEY=your-anon-key
    ```
 
-4. Restart the dev server. The app loads from Supabase and writes changes back (upsert/delete). The Settings page shows **Supabase connected** when active.
+5. Restart the dev server. You'll be redirected to `/signin`; create an account at `/signup`. Once signed in, data loads from Supabase and changes sync back. **Sign out** is available in the sidebar and in Settings.
 
-> **Security note:** the included RLS policies allow public anon access so the demo works without auth. Before production, add Supabase Auth and scope policies to `auth.uid()`.
+Without Supabase credentials, the auth pages explain that sign-in is unavailable and offer a **Continue to workspace** link — the app then works with local storage only.
+
+> **Security note:** RLS currently grants all authenticated users access to one shared workspace. For multi-tenant use, add a `user_id` column to each table and scope the policies with `auth.uid()`.
 
 ## GitHub
 
@@ -60,5 +63,6 @@ git push -u origin main
 - Sidebar exactly as specified: Home, Inbox, **Internal Ops** (Dashboard, Tasks, Team Chat, Training), **Field Ops** (Contacts, Leads, Appointments), **Admin** (Reports, Budgets, Settings)
 - 12 responsive views with charts, tables, calendar, chat, kanban pipeline, and modals
 - Add/delete contacts, tasks, deals, and appointments; toggle tasks; drag deals between stages; read/delete mail; send chat messages
+- Supabase Auth sign in/sign up with protected routes, session restore, and sign out
 - Global search (`⌘/Ctrl + K`), notifications, Quick Add, light/dark theme
 - Shared data layer (`src/data/store.tsx`) with optimistic updates, Supabase sync, and localStorage fallback

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useAuth } from '../auth/AuthContext'
 import { emptyDB } from './empty'
 import { supabase } from '../lib/supabase'
 import { uid } from '../lib/utils'
@@ -76,9 +77,14 @@ const StoreContext = createContext<StoreValue | null>(null)
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [db, setDb] = useState<DBShape>(loadLocal)
   const [loading, setLoading] = useState(true)
+  const { mode, session, loading: authLoading } = useAuth()
+  const authenticated = mode === 'supabase' && Boolean(session)
 
   useEffect(() => {
-    if (!supabase) { setLoading(false); return }
+    if (authLoading) return
+    if (mode === 'local') { setDb(loadLocal()); setLoading(false); return }
+    if (!session) { setDb(emptyDB()); setLoading(false); return }
+
     let active = true
     void (async () => {
       const results = await Promise.all(loaders.map(async loader => {
@@ -94,12 +100,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
     })()
     return () => { active = false }
-  }, [])
+  }, [authLoading, mode, session])
 
   useEffect(() => {
-    if (loading) return
+    if (loading || (mode === 'supabase' && !session)) return
     try { localStorage.setItem(LOCAL_KEY, JSON.stringify(db)) } catch { /* storage unavailable */ }
-  }, [db, loading])
+  }, [db, loading, mode, session])
 
   const addContact = (input: Omit<Contact, 'id'>) => {
     const row: Contact = { id: uid(), ...input }
@@ -211,7 +217,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
 
   const value: StoreValue = {
-    db, loading, source: supabase ? 'supabase' : 'local',
+    db, loading, source: authenticated ? 'supabase' : 'local',
     addContact, removeContact, addTask, toggleTask, removeTask,
     addLead, moveLead, removeLead, addAppointment, removeAppointment,
     readMail, removeMail, sendMessage, clearNotifications, advanceCourse,

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { useLocation } from 'react-router-dom'
-import { Sidebar } from './components/Sidebar'
+import { Navigate, useLocation } from 'react-router-dom'
+import { useAuth } from './auth/AuthContext'
+import { BrandMark, Sidebar } from './components/Sidebar'
 import { Topbar } from './components/Topbar'
 import { Home } from './pages/Home'
 import { Inbox } from './pages/Inbox'
@@ -14,6 +15,7 @@ import { Appointments } from './pages/Appointments'
 import { Reports } from './pages/Reports'
 import { Budgets } from './pages/Budgets'
 import { Settings } from './pages/Settings'
+import { SignInPage, SignUpPage } from './pages/Auth'
 
 const PAGES: Record<string, () => ReactNode> = {
   home: Home, inbox: Inbox, dashboard: Dashboard, tasks: Tasks,
@@ -24,6 +26,7 @@ const PAGES: Record<string, () => ReactNode> = {
 export default function App() {
   const { pathname } = useLocation()
   const route = pathname.replace('/', '') || 'home'
+  const { mode, session, loading: authLoading } = useAuth()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     localStorage.getItem('weavrcrm_theme') === 'light' ? 'light' : 'dark',
@@ -34,6 +37,22 @@ export default function App() {
     localStorage.setItem('weavrcrm_theme', theme)
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#090b07' : '#f4f6ef')
   }, [theme])
+
+  if (authLoading) {
+    return (
+      <div className="relative z-[1] grid min-h-screen place-items-center">
+        <div className="flex flex-col items-center gap-4">
+          <BrandMark />
+          <span className="text-[12px] text-muted">Loading your workspace…</span>
+        </div>
+      </div>
+    )
+  }
+
+  const isAuthRoute = route === 'signin' || route === 'signup'
+  if (mode === 'supabase' && !session && !isAuthRoute) return <Navigate to="/signin" replace />
+  if (session && isAuthRoute) return <Navigate to="/" replace />
+  if (isAuthRoute) return route === 'signup' ? <SignUpPage /> : <SignInPage />
 
   const Page = PAGES[route] ?? Home
   const toggleTheme = () => setTheme(t => (t === 'dark' ? 'light' : 'dark'))
