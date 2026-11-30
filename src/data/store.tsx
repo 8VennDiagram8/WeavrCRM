@@ -1,19 +1,20 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { seed } from './seed'
+import { emptyDB } from './empty'
 import { supabase } from '../lib/supabase'
 import { uid } from '../lib/utils'
 import type {
-  Appointment, Contact, DBShape, ID, Lead, Mail, Stage, Task,
+  Appointment, Budget, Contact, DBShape, ID, Lead, Mail, Stage, Task,
 } from '../types'
+import type { ChatThread } from '../types'
 
-const LOCAL_KEY = 'weavrcrm_v1'
+const LOCAL_KEY = 'weavrcrm_v2'
 
 function loadLocal(): DBShape {
   try {
     const raw = localStorage.getItem(LOCAL_KEY)
-    if (raw) return { ...seed, ...JSON.parse(raw) } as DBShape
-  } catch { /* corrupted storage — fall back to seed */ }
-  return structuredClone(seed)
+    if (raw) return { ...emptyDB(), ...JSON.parse(raw) } as DBShape
+  } catch { /* corrupted storage — start with a blank workspace */ }
+  return emptyDB()
 }
 
 type Row = Record<string, any>
@@ -63,6 +64,11 @@ interface StoreValue {
   removeMail: (id: ID) => void
   sendMessage: (threadId: ID, text: string) => void
   clearNotifications: () => void
+  advanceCourse: (id: ID) => void
+  addBudget: (input: Omit<Budget, 'id'>) => void
+  removeBudget: (id: ID) => void
+  addMail: (input: Omit<Mail, 'id'>) => void
+  addThread: (name: string) => ID
 }
 
 const StoreContext = createContext<StoreValue | null>(null)
@@ -80,13 +86,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (error) { console.warn(`[WeavrCRM] Could not load ${loader.table}:`, error.message); return null }
         return { key: loader.key, rows: (data ?? []).map(loader.map) }
       }))
-      const anyRows = results.some(r => r && r.rows.length > 0)
-      if (anyRows && active) {
-        const next = { ...seed } as Row
+      if (active) {
+        const next = emptyDB() as unknown as Row
         results.forEach(r => { if (r) next[r.key] = r.rows })
         setDb(next as DBShape)
+        setLoading(false)
       }
-      if (active) setLoading(false)
     })()
     return () => { active = false }
   }, [])
@@ -175,11 +180,42 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setDb({ ...db, notifications: [] })
   }
 
+  const advanceCourse = (id: ID) => {
+    const next = db.training.map(c => c.id === id ? { ...c, progress: Math.min(c.progress + 25, 100) } : c)
+    setDb({ ...db, training: next })
+    const updated = next.find(c => c.id === id)
+    if (updated) push('training_courses', updated)
+  }
+
+  const addBudget = (input: Omit<Budget, 'id'>) => {
+    const row: Budget = { id: uid(), ...input }
+    setDb({ ...db, budgets: [...db.budgets, row] })
+    push('budgets', row)
+  }
+  const removeBudget = (id: ID) => {
+    setDb({ ...db, budgets: db.budgets.filter(b => b.id !== id) })
+    drop('budgets', id)
+  }
+
+  const addMail = (input: Omit<Mail, 'id'>) => {
+    const row: Mail = { id: uid(), ...input }
+    setDb({ ...db, inbox: [row, ...db.inbox] })
+    push('inbox_messages', { id: row.id, sender: row.from, subject: row.subject, preview: row.preview, body: row.body, time: row.time, unread: row.unread })
+  }
+
+  const addThread = (name: string) => {
+    const row: ChatThread = { id: uid(), name, status: 'online', messages: [] }
+    setDb({ ...db, chatThreads: [...db.chatThreads, row] })
+    push('chat_threads', { id: row.id, name: row.name, status: row.status, messages: row.messages })
+    return row.id
+  }
+
   const value: StoreValue = {
     db, loading, source: supabase ? 'supabase' : 'local',
     addContact, removeContact, addTask, toggleTask, removeTask,
     addLead, moveLead, removeLead, addAppointment, removeAppointment,
-    readMail, removeMail, sendMessage, clearNotifications,
+    readMail, removeMail, sendMessage, clearNotifications, advanceCourse,
+    addBudget, removeBudget, addMail, addThread,
   }
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

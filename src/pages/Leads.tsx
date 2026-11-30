@@ -4,7 +4,7 @@ import { useStore } from '../data/store'
 import { useToast } from '../components/Toast'
 import { Amount, Button, PageHead, StatCard, Tag, statusTone } from '../components/ui'
 import { CreateModal, type CreateKind } from '../components/CreateModal'
-import { money, STAGES } from '../lib/utils'
+import { downloadCSV, money, STAGES } from '../lib/utils'
 import type { Stage } from '../types'
 
 export function Leads() {
@@ -31,7 +31,13 @@ export function Leads() {
         title="Leads"
         subtitle={`${db.leads.length} deals · ${money(total)} in pipeline`}
         actions={<>
-          <Button size="sm" onClick={() => notify('Pipeline exported successfully', 'good')}><Download size={14} /> Export</Button>
+          <Button size="sm" onClick={() => {
+            downloadCSV('weavrcrm-deals.csv', [
+              ['Company', 'Contact', 'Stage', 'Value', 'Owner'],
+              ...db.leads.map(l => [l.company, l.name, l.stage, l.value, l.owner]),
+            ])
+            notify('Pipeline exported', 'good')
+          }}><Download size={14} /> Export</Button>
           <Button variant="accent" size="sm" onClick={() => setAdding('deal')}><Plus size={14} /> New deal</Button>
         </>}
       />

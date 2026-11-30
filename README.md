@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. With no Supabase credentials the app runs in **local demo mode** — all sample data is seeded and changes persist in `localStorage`.
+Open `http://localhost:5173`. The workspace starts **completely empty** — there is no seeded or sample data anywhere. With no Supabase credentials, records you create are saved in `localStorage`; with Supabase configured, they are also synced to your project.
 
 ## Scripts
 
@@ -52,7 +52,7 @@ git push -u origin main
 
 1. Push the repo to GitHub.
 2. In Vercel, choose **Add New → Project** and import the repository. Vercel detects Vite automatically (also configured in `vercel.json`).
-3. Add the two Supabase environment variables in **Project Settings → Environment Variables** (optional — omit for local demo mode in production).
+3. Add the two Supabase environment variables in **Project Settings → Environment Variables** (optional — omit for an empty, localStorage-backed workspace).
 4. Deploy. SPA routing is handled by the rewrite rule in `vercel.json`.
 
 ## Features

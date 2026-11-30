@@ -1,0 +1,14 @@
+import type { DBShape } from '../types'
+
+/** A blank workspace. Records only exist once the user (or Supabase) creates them. */
+export const emptyDB = (): DBShape => ({
+  contacts: [],
+  leads: [],
+  tasks: [],
+  inbox: [],
+  chatThreads: [],
+  appointments: [],
+  notifications: [],
+  training: [],
+  budgets: [],
+})

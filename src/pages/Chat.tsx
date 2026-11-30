@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { MoreHorizontal, Phone, Plus, Send } from 'lucide-react'
+import { Plus, Send } from 'lucide-react'
 import { useStore } from '../data/store'
 import { useToast } from '../components/Toast'
-import { Avatar, Button, Card, CardHead, Empty } from '../components/ui'
+import { Avatar, Button, Card, CardHead, Empty, Field, Modal } from '../components/ui'
 
 export function Chat() {
-  const { db, sendMessage } = useStore()
+  const { db, sendMessage, addThread } = useStore()
   const { notify } = useToast()
   const [active, setActive] = useState(db.chatThreads[0]?.id ?? '')
   const [text, setText] = useState('')
+  const [newChatOpen, setNewChatOpen] = useState(false)
+  const [newName, setNewName] = useState('')
   const feedRef = useRef<HTMLDivElement>(null)
   const thread = db.chatThreads.find(c => c.id === active) ?? db.chatThreads[0]
 
@@ -22,13 +24,23 @@ export function Chat() {
     notify('Message sent', 'good')
   }
 
+  const createThread = (e: FormEvent) => {
+    e.preventDefault()
+    if (!newName.trim()) return
+    const id = addThread(newName.trim())
+    setActive(id)
+    setNewName('')
+    setNewChatOpen(false)
+    notify('Conversation started', 'good')
+  }
+
   return (
     <div className="animate-rise grid gap-4 lg:grid-cols-[minmax(220px,270px)_minmax(0,1fr)]">
       <Card className="overflow-hidden">
         <CardHead
           title="Conversations"
           subtitle={`${db.chatThreads.length} channels & chats`}
-          right={<Button size="icon" onClick={() => notify('New conversation started')} aria-label="New chat"><Plus size={15} /></Button>}
+          right={<Button size="icon" onClick={() => setNewChatOpen(true)} aria-label="New chat"><Plus size={15} /></Button>}
         />
         <div className="max-h-[540px] overflow-y-auto">
           {db.chatThreads.map(c => (
@@ -56,10 +68,6 @@ export function Chat() {
               <div className="text-[13px] font-semibold">{thread.name}</div>
               <div className="flex items-center gap-1.5 text-[10.5px] text-good"><span className="h-1.5 w-1.5 rounded-full bg-good" />{thread.status}</div>
             </div>
-            <div className="ml-auto flex gap-2">
-              <Button size="icon" onClick={() => notify('Calling...')} aria-label="Call"><Phone size={15} /></Button>
-              <Button size="icon" aria-label="More"><MoreHorizontal size={15} /></Button>
-            </div>
           </div>
           <div ref={feedRef} className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
             {thread.messages.map(m => (
@@ -75,6 +83,21 @@ export function Chat() {
           </form>
         </Card>
       ) : <Empty>No conversations yet.</Empty>}
+
+      {newChatOpen && (
+        <Modal
+          title="New conversation"
+          onClose={() => setNewChatOpen(false)}
+          footer={<>
+            <Button onClick={() => setNewChatOpen(false)}>Cancel</Button>
+            <Button variant="accent" type="submit" form="new-chat-form">Start chat</Button>
+          </>}
+        >
+          <form id="new-chat-form" onSubmit={createThread}>
+            <Field label="Name"><input className="input" autoFocus required value={newName} onChange={e => setNewName(e.target.value)} /></Field>
+          </form>
+        </Modal>
+      )}
     </div>
   )
 }

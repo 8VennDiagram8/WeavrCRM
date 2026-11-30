@@ -3,11 +3,13 @@ import { Mail, Pencil, Send, Trash2 } from 'lucide-react'
 import { useStore } from '../data/store'
 import { useToast } from '../components/Toast'
 import { Avatar, Button, Card, CardHead, Empty } from '../components/ui'
+import { CreateModal, type CreateKind } from '../components/CreateModal'
 
 export function Inbox() {
   const { db, readMail, removeMail } = useStore()
   const { notify } = useToast()
   const [selected, setSelected] = useState(db.inbox[0]?.id ?? '')
+  const [composing, setComposing] = useState<CreateKind | null>(null)
   const mail = db.inbox.find(m => m.id === selected) ?? db.inbox[0]
 
   const open = (id: string) => { setSelected(id); readMail(id) }
@@ -18,7 +20,7 @@ export function Inbox() {
         <CardHead
           title="Inbox"
           subtitle={`${db.inbox.filter(m => m.unread).length} unread messages`}
-          right={<Button size="icon" onClick={() => notify('Compose is available from the New menu')} aria-label="Compose"><Pencil size={15} /></Button>}
+          right={<Button size="icon" onClick={() => setComposing('compose')} aria-label="Compose"><Pencil size={15} /></Button>}
         />
         <div className="max-h-[640px] overflow-y-auto">
           {db.inbox.length ? db.inbox.map(m => (
@@ -52,7 +54,7 @@ export function Inbox() {
                 <div className="text-[11px] text-muted">to me</div>
               </div>
               <div className="ml-auto flex gap-2">
-                <Button size="sm" onClick={() => notify('Reply sent', 'good')}><Send size={14} /> Reply</Button>
+                <Button size="sm" onClick={() => setComposing('compose')}><Send size={14} /> Reply</Button>
                 <Button size="icon" onClick={() => { removeMail(mail.id); setSelected(''); notify('Message deleted') }} aria-label="Delete"><Trash2 size={15} /></Button>
               </div>
             </div>
@@ -60,13 +62,14 @@ export function Inbox() {
             <div className="mt-1 text-[11.5px] text-muted">{mail.time} · Received</div>
             <div className="mt-6 whitespace-pre-line text-[13px] leading-[1.8] text-ink2">{mail.body}</div>
             <div className="mt-7">
-              <Button variant="accent" size="sm" onClick={() => notify('Reply sent', 'good')}><Send size={14} /> Send reply</Button>
+              <Button variant="accent" size="sm" onClick={() => setComposing('compose')}><Send size={14} /> Send reply</Button>
             </div>
           </div>
         ) : (
           <div className="grid h-full min-h-[300px] place-items-center text-muted"><div className="flex flex-col items-center gap-3"><Mail size={30} /><span className="text-xs">Select a message to read.</span></div></div>
         )}
       </Card>
+      <CreateModal kind={composing} onClose={() => setComposing(null)} />
     </div>
   )
 }

@@ -102,6 +102,4 @@ export interface DBShape {
   notifications: AppNotification[]
   training: Course[]
   budgets: Budget[]
-  revenue: number[]
-  revenuePrev: number[]
 }

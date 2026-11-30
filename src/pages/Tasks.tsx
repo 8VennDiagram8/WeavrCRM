@@ -13,6 +13,7 @@ export function Tasks() {
   const [title, setTitle] = useState('')
   const [priority, setPriority] = useState<Priority>('medium')
   const [due, setDue] = useState('Today')
+  const [assignee, setAssignee] = useState('')
 
   const pending = db.tasks.filter(t => !t.done)
   const done = db.tasks.filter(t => t.done)
@@ -20,9 +21,9 @@ export function Tasks() {
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return
-    addTask({ title: title.trim(), priority, due, done: false, assignee: 'Alex Kimani' })
+    addTask({ title: title.trim(), priority, due, done: false, assignee: assignee.trim() })
     notify('Task created', 'good')
-    setTitle(''); setAdding(false)
+    setTitle(''); setAssignee(''); setAdding(false)
   }
 
   const row = (t: Task) => (
@@ -80,6 +81,7 @@ export function Tasks() {
               <Field label="Priority"><select className="input" value={priority} onChange={e => setPriority(e.target.value as Priority)}>{PRIORITIES.map(p => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}</select></Field>
               <Field label="Due"><select className="input" value={due} onChange={e => setDue(e.target.value)}><option>Today</option><option>Tomorrow</option><option>This week</option></select></Field>
             </div>
+            <Field label="Assignee (optional)"><input className="input" value={assignee} onChange={e => setAssignee(e.target.value)} /></Field>
           </form>
         </Modal>
       )}

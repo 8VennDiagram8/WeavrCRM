@@ -1,83 +1,98 @@
-import { Clock, DollarSign, Download, Target, TrendingUp, Users } from 'lucide-react'
-import { useStore } from '../data/store'
-import { ChartLegend, LineChart } from '../components/charts'
+import { Award, DollarSign, Download, Target, TrendingUp } from 'lucide-react'
+import { PipelineBars } from '../components/PipelineBars'
 import { useToast } from '../components/Toast'
-import { Avatar, Button, Card, CardHead, PageHead, StatCard, Tag } from '../components/ui'
-import { money } from '../lib/utils'
-
-const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
-const SEGMENTS = [['Enterprise', 92], ['Mid-market', 74], ['Small business', 58], ['Startup', 41], ['Non-profit', 28]] as const
-const TEAM = [
-  { name: 'Alex Kimani', leads: 82, won: 27, revenue: '$128,400', rate: '32.9%' },
-  { name: 'Grace Wambui', leads: 64, won: 19, revenue: '$86,200', rate: '29.7%' },
-  { name: 'James Mwangi', leads: 51, won: 14, revenue: '$64,800', rate: '27.5%' },
-  { name: 'Emily Chen', leads: 43, won: 11, revenue: '$42,100', rate: '25.6%' },
-]
+import { Avatar, Button, Card, CardHead, Empty, PageHead, StatCard, Tag } from '../components/ui'
+import { useStore } from '../data/store'
+import { downloadCSV, money, STAGES } from '../lib/utils'
 
 export function Reports() {
   const { db } = useStore()
   const { notify } = useToast()
+  const pipeline = db.leads.reduce((s, l) => s + l.value, 0)
+  const won = db.leads.filter(l => l.stage === 'Won')
+  const wonValue = won.reduce((s, l) => s + l.value, 0)
+  const winRate = db.leads.length ? Math.round(won.length / db.leads.length * 100) : 0
+
+  const owners = Object.values(db.leads.reduce<Record<string, { name: string; leads: number; won: number; value: number }>>((acc, lead) => {
+    const owner = lead.owner || 'Unassigned'
+    acc[owner] ??= { name: owner, leads: 0, won: 0, value: 0 }
+    acc[owner].leads += 1
+    acc[owner].value += lead.value
+    if (lead.stage === 'Won') acc[owner].won += 1
+    return acc
+  }, {})).sort((a, b) => b.value - a.value)
+
+  const maxStage = Math.max(...STAGES.map(s => db.leads.filter(l => l.stage === s).length), 1)
 
   return (
     <div className="animate-rise">
       <PageHead
         title="Reports"
-        subtitle="Insights to help you make better decisions"
-        actions={<Button size="sm" onClick={() => notify('Report exported successfully', 'good')}><Download size={14} /> Export report</Button>}
+        subtitle="Insights from your workspace data"
+        actions={<Button size="sm" onClick={() => {
+          downloadCSV('weavrcrm-report.csv', [
+            ['Owner', 'Deals', 'Won', 'Value', 'Win rate'],
+            ...owners.map(o => [o.name, o.leads, o.won, o.value, `${Math.round(o.won / o.leads * 100)}%`]),
+          ])
+          notify('Report exported', 'good')
+        }}><Download size={14} /> Export report</Button>}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={DollarSign} label="Revenue" value="$1.24M" trend="+18.2%" foot="Year to date" />
-        <StatCard icon={Target} tone="blue" label="Win rate" value="32.8%" trend="+4.1%" foot="Leads to won" />
-        <StatCard icon={Users} tone="green" label="New leads" value="486" trend="+36" foot="This quarter" />
-        <StatCard icon={Clock} tone="amber" label="Avg. response" value="1.8h" trend="-0.4h" foot="Faster replies" />
+        <StatCard icon={DollarSign} label="Pipeline value" value={money(pipeline)} foot="All opportunities" />
+        <StatCard icon={Award} tone="green" label="Won value" value={money(wonValue)} foot="Closed deals" />
+        <StatCard icon={Target} tone="blue" label="Win rate" value={`${winRate}%`} foot="Won ÷ total deals" />
+        <StatCard icon={TrendingUp} tone="amber" label="Deals won" value={String(won.length)} foot="This workspace" />
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.9fr)_minmax(280px,1fr)]">
         <Card>
-          <CardHead title="Sales performance" subtitle="Closed revenue by month" right={<Tag>2026</Tag>} />
-          <div className="px-3.5 pt-3.5"><LineChart series={[{ data: db.revenue, color: '#c6ff00', area: true }]} labels={MONTHS} height={240} /></div>
-          <ChartLegend items={[{ label: 'Revenue ($k)', color: '#c6ff00' }]} />
+          <CardHead title="Pipeline by stage" subtitle="Value of open and closed opportunities" />
+          <PipelineBars />
         </Card>
         <Card>
-          <CardHead title="Deals by segment" subtitle="Share of total revenue" />
-          <div className="p-5">
-            {SEGMENTS.map(([label, pct]) => (
-              <div key={label} className="grid grid-cols-[100px_1fr_38px] items-center gap-3 py-2">
-                <span className="text-[11.5px] text-ink2">{label}</span>
-                <div className="h-2 overflow-hidden rounded-full bg-panel3"><div className="h-full rounded-full bg-gradient-to-r from-volt-lo to-volt-hi" style={{ width: `${pct}%` }} /></div>
-                <span className="text-right text-[11px] text-muted">{pct}%</span>
-              </div>
-            ))}
+          <CardHead title="Deal distribution" subtitle="Number of deals per stage" />
+          <div className="flex flex-col gap-4 p-5">
+            {STAGES.map((stage, i) => {
+              const count = db.leads.filter(l => l.stage === stage).length
+              return (
+                <div key={stage} className="grid grid-cols-[90px_1fr_30px] items-center gap-3">
+                  <Tag tone={['blue', 'amber', 'volt', 'green'][i]}>{stage}</Tag>
+                  <div className="h-2 overflow-hidden rounded-full bg-panel3"><div className="h-full rounded-full bg-gradient-to-r from-volt-lo to-volt-hi" style={{ width: `${count / maxStage * 100}%` }} /></div>
+                  <span className="text-right text-[11px] text-muted">{count}</span>
+                </div>
+              )
+            })}
+            {!db.leads.length && <Empty>No deals to report on yet.</Empty>}
           </div>
         </Card>
       </div>
 
       <Card className="mt-4 overflow-hidden">
-        <CardHead title="Detailed breakdown" subtitle="Performance by team member" />
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-line text-left text-[10px] font-bold uppercase tracking-wider text-muted2">
-                {['Team member', 'Leads', 'Deals won', 'Revenue', 'Win rate', 'Trend'].map(h => <th key={h} className="whitespace-nowrap px-5 py-3">{h}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {TEAM.map((m, i) => (
-                <tr key={m.name} className="border-b border-line last:border-0 hover:bg-volt/[0.06]">
-                  <td className="px-5 py-3"><div className="flex items-center gap-3"><Avatar name={m.name} size={28} /><span className="text-[12.5px] font-semibold">{m.name}</span></div></td>
-                  <td className="px-5 py-3 text-[12.5px]">{m.leads}</td>
-                  <td className="px-5 py-3 text-[12.5px]">{m.won}</td>
-                  <td className="px-5 py-3 text-[12.5px] font-bold text-volt">{m.revenue}</td>
-                  <td className="px-5 py-3 text-[12.5px]">{m.rate}</td>
-                  <td className="px-5 py-3"><Tag tone="green" className="[&::before]:hidden"><TrendingUp size={12} /> +{8 - i * 2}%</Tag></td>
+        <CardHead title="Performance by owner" subtitle="Generated from your deals" />
+        {owners.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-line text-left text-[10px] font-bold uppercase tracking-wider text-muted2">
+                  {['Owner', 'Deals', 'Won', 'Value', 'Win rate'].map(h => <th key={h} className="whitespace-nowrap px-5 py-3">{h}</th>)}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {owners.map(o => (
+                  <tr key={o.name} className="border-b border-line last:border-0 hover:bg-volt/[0.06]">
+                    <td className="px-5 py-3"><div className="flex items-center gap-3"><Avatar name={o.name} size={28} /><span className="text-[12.5px] font-semibold">{o.name}</span></div></td>
+                    <td className="px-5 py-3 text-[12.5px]">{o.leads}</td>
+                    <td className="px-5 py-3 text-[12.5px]">{o.won}</td>
+                    <td className="px-5 py-3 text-[12.5px] font-bold text-volt">{money(o.value)}</td>
+                    <td className="px-5 py-3 text-[12.5px]">{Math.round(o.won / o.leads * 100)}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <Empty>No performance data yet.</Empty>}
       </Card>
-      <p className="mt-3 text-[11px] text-muted">All figures are sample data. Total pipeline: <span className="font-semibold text-volt">{money(db.leads.reduce((s, l) => s + l.value, 0))}</span>.</p>
     </div>
   )
 }

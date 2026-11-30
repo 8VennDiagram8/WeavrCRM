@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Bell, CalendarDays, Mail, Menu, Moon, Plus, Search, Sun, Target,
-  UserPlus, ListChecks, type LucideIcon,
+  UserPlus, ListChecks, Wallet, type LucideIcon,
 } from 'lucide-react'
 import { useStore } from '../data/store'
 import { money, PAGE_META } from '../lib/utils'
@@ -15,6 +15,7 @@ const QUICK: { kind: CreateKind; label: string; desc: string; icon: LucideIcon }
   { kind: 'deal', label: 'New deal', desc: 'Create a sales opportunity', icon: Target },
   { kind: 'task', label: 'New task', desc: 'Track something to do', icon: ListChecks },
   { kind: 'appointment', label: 'New appointment', desc: 'Schedule a meeting or call', icon: CalendarDays },
+  { kind: 'budget', label: 'New budget', desc: 'Track a spending category', icon: Wallet },
 ]
 
 export function Topbar({ onMenu, theme, onToggleTheme }: { onMenu: () => void; theme: 'dark' | 'light'; onToggleTheme: () => void }) {

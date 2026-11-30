@@ -2,6 +2,19 @@ import type { ContactStatus, Priority, Stage } from '../types'
 
 export const uid = () => Math.random().toString(36).slice(2, 10)
 export const money = (n: number) => '$' + Math.round(n).toLocaleString('en-US')
+export const isoDate = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+export const todayISO = () => isoDate(new Date())
+
+export function downloadCSV(filename: string, rows: Array<Array<string | number>>) {
+  const csv = rows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(',')).join('\n')
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
 export const initials = (name: string) =>
   name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('')
 
@@ -47,7 +60,7 @@ export const NAV = [
 ] as const
 
 export const PAGE_META: Record<string, { title: string; subtitle: string }> = {
-  home: { title: 'Home', subtitle: 'Welcome back, Alex' },
+  home: { title: 'Home', subtitle: 'Your workspace at a glance' },
   inbox: { title: 'Inbox', subtitle: 'Your messages and updates' },
   dashboard: { title: 'Dashboard', subtitle: 'Analytics & performance overview' },
   tasks: { title: 'Tasks', subtitle: 'Stay on top of your work' },

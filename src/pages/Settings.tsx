@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react'
-import { Check, Moon, Sun } from 'lucide-react'
+import { Check, Moon, Sun, UserRound } from 'lucide-react'
 import { isSupabaseConfigured } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { Button, Card, CardHead, Field, PageHead, Tag } from '../components/ui'
@@ -17,19 +17,18 @@ export function Settings({ theme, onToggleTheme }: { theme: 'dark' | 'light'; on
           <CardHead title="Profile" subtitle="Your personal information" />
           <form className="p-5" onSubmit={save}>
             <div className="mb-5 flex items-center gap-3">
-              <span className="grid h-14 w-14 place-items-center rounded-[11px] bg-gradient-to-br from-volt to-volt-lo text-lg font-bold text-[#0a0d06]">AK</span>
+              <span className="grid h-14 w-14 place-items-center rounded-[11px] border border-line bg-panel3 text-muted"><UserRound size={24} /></span>
               <div>
                 <div className="text-[12.5px] font-semibold">Profile photo</div>
-                <div className="text-[11px] text-muted">PNG or JPG, max 2MB</div>
-                <Button size="sm" className="mt-1.5" onClick={() => notify('Photo upload coming soon!')} type="button">Change photo</Button>
+                <div className="text-[11px] text-muted">Profile picture</div>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="First name"><input className="input" defaultValue="Alex" /></Field>
-              <Field label="Last name"><input className="input" defaultValue="Kimani" /></Field>
+              <Field label="First name"><input className="input" /></Field>
+              <Field label="Last name"><input className="input" /></Field>
             </div>
-            <Field label="Email address"><input className="input" type="email" defaultValue="alex@weavrcrm.com" /></Field>
-            <Field label="Role"><select className="input" defaultValue="Sales Manager"><option>Sales Manager</option><option>Sales Representative</option><option>Administrator</option></select></Field>
+            <Field label="Email address"><input className="input" type="email" /></Field>
+            <Field label="Role"><select className="input" defaultValue=""><option value="">Select a role</option><option>Sales Manager</option><option>Sales Representative</option><option>Administrator</option></select></Field>
             <Button variant="accent" size="sm" type="submit"><Check size={14} /> Save changes</Button>
           </form>
         </Card>
@@ -37,7 +36,7 @@ export function Settings({ theme, onToggleTheme }: { theme: 'dark' | 'light'; on
         <Card>
           <CardHead title="Workspace" subtitle="General preferences" />
           <form className="p-5" onSubmit={save}>
-            <Field label="Workspace name"><input className="input" defaultValue="WeavrCRM" /></Field>
+            <Field label="Workspace name"><input className="input" /></Field>
             <Field label="Currency"><select className="input" defaultValue="USD"><option value="USD">USD ($)</option><option value="EUR">EUR (€)</option><option value="GBP">GBP (£)</option><option value="KES">KES (KSh)</option></select></Field>
             <Field label="Time zone"><select className="input" defaultValue="EAT"><option value="EAT">(GMT+3) East Africa</option><option value="ET">(GMT-5) Eastern Time</option><option value="UTC">(GMT+0) UTC</option></select></Field>
             <div className="mb-4">
@@ -57,7 +56,7 @@ export function Settings({ theme, onToggleTheme }: { theme: 'dark' | 'light'; on
       </div>
 
       <Card className="mt-4">
-        <CardHead title="Notifications" subtitle="Choose what you want to hear about" right={<Tag tone={isSupabaseConfigured ? 'green' : 'gray'}>{isSupabaseConfigured ? 'Supabase connected' : 'Local demo mode'}</Tag>} />
+        <CardHead title="Notifications" subtitle="Choose what you want to hear about" right={<Tag tone={isSupabaseConfigured ? 'green' : 'gray'}>{isSupabaseConfigured ? 'Supabase connected' : 'Local storage mode'}</Tag>} />
         <div className="flex flex-col gap-1 p-4">
           {[
             ['Email notifications', 'Get updates via email', true],

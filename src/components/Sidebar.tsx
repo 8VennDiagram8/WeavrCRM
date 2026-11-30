@@ -1,6 +1,6 @@
 import {
   BarChart3, CalendarDays, ChevronRight, GraduationCap, Home,
-  Inbox, LayoutGrid, ListChecks, MessagesSquare, Settings, Target, Users, Wallet, X,
+  Inbox, LayoutGrid, ListChecks, MessagesSquare, Settings, Target, UserRound, Users, Wallet, X,
   type LucideIcon,
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -100,16 +100,11 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
       </nav>
 
       <div className="flex-none border-t border-line p-3">
-        <div className="px-2 pb-3 pt-1.5">
-          <div className="mb-2 flex justify-between text-[11px] text-muted"><span>Workspace storage</span><span className="font-bold text-volt">68%</span></div>
-          <div className="h-[5px] overflow-hidden rounded-full bg-panel3"><div className="h-full w-[68%] rounded-full bg-gradient-to-r from-volt-lo to-volt shadow-[0_0_10px_rgba(198,255,0,.5)]" /></div>
-          <p className="mt-1.5 text-[10px] text-muted2">6.8 GB of 10 GB used</p>
-        </div>
         <button className="flex w-full items-center gap-2.5 rounded-[9px] border border-line bg-panel p-2 text-left hover:border-line-strong hover:bg-panel2" onClick={() => go('settings')}>
-          <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-gradient-to-br from-volt to-volt-lo text-[11px] font-bold text-[#0a0d06]">AK</span>
+          <span className="grid h-8 w-8 place-items-center rounded-[9px] border border-line bg-panel3 text-muted"><UserRound size={17} /></span>
           <span className="min-w-0 leading-tight">
-            <span className="block text-xs font-semibold">Alex Kimani</span>
-            <span className="block text-[10.5px] text-muted">Sales Manager</span>
+            <span className="block text-xs font-semibold">Your account</span>
+            <span className="block text-[10.5px] text-muted">Open settings</span>
           </span>
           <ChevronRight size={16} className="ml-auto rotate-90 text-muted" />
         </button>

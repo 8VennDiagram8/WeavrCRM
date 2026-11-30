@@ -4,6 +4,7 @@ import { useStore } from '../data/store'
 import { useToast } from '../components/Toast'
 import { Avatar, Button, Card, CardHead, PageHead, Tag, statusTone } from '../components/ui'
 import { CreateModal, type CreateKind } from '../components/CreateModal'
+import { downloadCSV } from '../lib/utils'
 
 export function Contacts() {
   const { db, removeContact } = useStore()
@@ -22,7 +23,13 @@ export function Contacts() {
         title="Contacts"
         subtitle={`${db.contacts.length} people in your network`}
         actions={<>
-          <Button size="sm" onClick={() => notify('Contacts exported successfully', 'good')}><Download size={14} /> Export</Button>
+          <Button size="sm" onClick={() => {
+            downloadCSV('weavrcrm-contacts.csv', [
+              ['Name', 'Company', 'Email', 'Phone', 'Status', 'Tag'],
+              ...list.map(c => [c.name, c.company, c.email, c.phone, c.status, c.tag]),
+            ])
+            notify('Contacts exported', 'good')
+          }}><Download size={14} /> Export</Button>
           <Button variant="accent" size="sm" onClick={() => setAdding('contact')}><UserPlus size={14} /> Add contact</Button>
         </>}
       />
