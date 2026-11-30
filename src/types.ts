@@ -1,0 +1,107 @@
+export type ID = string
+export type Stage = 'New' | 'Qualified' | 'Proposal' | 'Won'
+export type Priority = 'high' | 'medium' | 'low'
+export type ContactStatus = 'Customer' | 'Lead' | 'Prospect'
+export type PageId =
+  | 'home' | 'inbox' | 'dashboard' | 'tasks' | 'chat' | 'training'
+  | 'contacts' | 'leads' | 'appointments' | 'reports' | 'budgets' | 'settings'
+
+export interface Contact {
+  id: ID
+  name: string
+  company: string
+  email: string
+  phone: string
+  status: ContactStatus
+  tag: string
+}
+
+export interface Lead {
+  id: ID
+  name: string
+  company: string
+  value: number
+  stage: Stage
+  owner: string
+}
+
+export interface Task {
+  id: ID
+  title: string
+  priority: Priority
+  due: string
+  done: boolean
+  assignee: string
+}
+
+export interface Mail {
+  id: ID
+  from: string
+  subject: string
+  preview: string
+  body: string
+  time: string
+  unread: boolean
+}
+
+export interface ChatMessage {
+  id: ID
+  author: string
+  text: string
+  time: string
+  mine: boolean
+}
+
+export interface ChatThread {
+  id: ID
+  name: string
+  status: 'online' | 'away'
+  messages: ChatMessage[]
+}
+
+export interface Appointment {
+  id: ID
+  title: string
+  withPerson: string
+  date: string
+  time: string
+  type: 'call' | 'meeting'
+  color: string
+}
+
+export interface AppNotification {
+  id: ID
+  text: string
+  time: string
+  icon: string
+}
+
+export interface Course {
+  id: ID
+  title: string
+  desc: string
+  progress: number
+  color: string
+  icon: string
+}
+
+export interface Budget {
+  id: ID
+  name: string
+  spent: number
+  total: number
+}
+
+export interface DBShape {
+  contacts: Contact[]
+  leads: Lead[]
+  tasks: Task[]
+  inbox: Mail[]
+  chatThreads: ChatThread[]
+  appointments: Appointment[]
+  notifications: AppNotification[]
+  training: Course[]
+  budgets: Budget[]
+  revenue: number[]
+  revenuePrev: number[]
+}

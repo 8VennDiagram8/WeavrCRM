@@ -1,0 +1,111 @@
+-- WeavrCRM — Supabase schema
+-- Run this in the Supabase SQL editor (or via the Supabase CLI) before connecting the app.
+
+create table if not exists public.contacts (
+  id text primary key,
+  name text not null,
+  company text not null,
+  email text default '',
+  phone text default '',
+  status text default 'Lead',
+  tag text default 'New',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.leads (
+  id text primary key,
+  name text not null,
+  company text not null,
+  value numeric not null default 0,
+  stage text not null default 'New',
+  owner text default 'AK',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.tasks (
+  id text primary key,
+  title text not null,
+  priority text not null default 'medium',
+  due text default 'Today',
+  done boolean not null default false,
+  assignee text default '',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.inbox_messages (
+  id text primary key,
+  sender text not null,
+  subject text not null,
+  preview text default '',
+  body text default '',
+  time text default '',
+  unread boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.chat_threads (
+  id text primary key,
+  name text not null,
+  status text default 'online',
+  messages jsonb not null default '[]'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.appointments (
+  id text primary key,
+  title text not null,
+  with_person text default '',
+  date date not null,
+  time text default '',
+  type text default 'meeting',
+  color text default '',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.notifications (
+  id text primary key,
+  text text not null,
+  time text default '',
+  icon text default 'mail',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.training_courses (
+  id text primary key,
+  title text not null,
+  desc text default '',
+  progress integer not null default 0,
+  color text default '#c6ff00',
+  icon text default 'book',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.budgets (
+  id text primary key,
+  name text not null,
+  spent numeric not null default 0,
+  total numeric not null default 0,
+  created_at timestamptz not null default now()
+);
+
+-- Row Level Security.
+-- The policies below allow the demo to work with the public anon key.
+-- IMPORTANT: before going to production, add authentication and replace these
+-- policies with ones scoped to auth.uid() (e.g. using(owner = auth.uid())).
+do $$
+declare
+  t text;
+begin
+  foreach t in array array[
+    'contacts', 'leads', 'tasks', 'inbox_messages', 'chat_threads',
+    'appointments', 'notifications', 'training_courses', 'budgets'
+  ] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format(
+      'drop policy if exists "demo full access" on public.%I', t
+    );
+    execute format(
+      'create policy "demo full access" on public.%I for all to anon, authenticated using (true) with check (true)', t
+    );
+  end loop;
+end $$;

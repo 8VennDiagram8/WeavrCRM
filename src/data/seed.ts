@@ -1,0 +1,93 @@
+import type { DBShape } from '../types'
+
+export const seed: DBShape = {
+  contacts: [
+    { id: 'c1', name: 'Sarah Mitchell', company: 'Northwind Co.', email: 'sarah@northwind.co', phone: '+1 415 555 0132', status: 'Customer', tag: 'VIP' },
+    { id: 'c2', name: 'James Okoro', company: 'Vertex Labs', email: 'james@vertexlabs.io', phone: '+234 802 555 0199', status: 'Lead', tag: 'Hot' },
+    { id: 'c3', name: 'Emily Chen', company: 'Lumen Studio', email: 'emily@lumen.studio', phone: '+1 628 555 0177', status: 'Customer', tag: 'Active' },
+    { id: 'c4', name: 'David Ochieng', company: 'Kite Ventures', email: 'david@kite.vc', phone: '+254 712 555 0144', status: 'Prospect', tag: 'New' },
+    { id: 'c5', name: 'Priya Nair', company: 'Orbit Systems', email: 'priya@orbit.systems', phone: '+91 98200 55512', status: 'Customer', tag: 'Active' },
+    { id: 'c6', name: 'Marcus Bell', company: 'Atlas Group', email: 'marcus@atlas.group', phone: '+44 7700 555112', status: 'Lead', tag: 'Warm' },
+    { id: 'c7', name: 'Amina Yusuf', company: 'Saffron Ltd', email: 'amina@saffron.co', phone: '+971 50 555 0198', status: 'Prospect', tag: 'New' },
+    { id: 'c8', name: 'Liam Carter', company: 'Everline', email: 'liam@everline.com', phone: '+1 212 555 0155', status: 'Customer', tag: 'VIP' },
+  ],
+  leads: [
+    { id: 'l1', name: 'Sarah Mitchell', company: 'Northwind Co.', value: 24500, stage: 'New', owner: 'AK' },
+    { id: 'l2', name: 'Marcus Bell', company: 'Atlas Group', value: 18200, stage: 'New', owner: 'AK' },
+    { id: 'l3', name: 'Amina Yusuf', company: 'Saffron Ltd', value: 9600, stage: 'New', owner: 'JM' },
+    { id: 'l4', name: 'James Okoro', company: 'Vertex Labs', value: 31200, stage: 'Qualified', owner: 'AK' },
+    { id: 'l5', name: 'David Ochieng', company: 'Kite Ventures', value: 14500, stage: 'Qualified', owner: 'EC' },
+    { id: 'l6', name: 'Priya Nair', company: 'Orbit Systems', value: 42800, stage: 'Proposal', owner: 'AK' },
+    { id: 'l7', name: 'Emily Chen', company: 'Lumen Studio', value: 27500, stage: 'Proposal', owner: 'JM' },
+    { id: 'l8', name: 'Liam Carter', company: 'Everline', value: 52000, stage: 'Won', owner: 'AK' },
+    { id: 'l9', name: 'Grace Wambui', company: 'Pollen Inc.', value: 11800, stage: 'Won', owner: 'EC' },
+  ],
+  tasks: [
+    { id: 't1', title: 'Follow up with Northwind on renewal', priority: 'high', due: 'Today', done: false, assignee: 'Alex Kimani' },
+    { id: 't2', title: 'Send proposal to Orbit Systems', priority: 'high', due: 'Today', done: false, assignee: 'Alex Kimani' },
+    { id: 't3', title: 'Schedule demo with Vertex Labs', priority: 'medium', due: 'Tomorrow', done: false, assignee: 'Grace Wambui' },
+    { id: 't4', title: 'Update Q3 pipeline forecast', priority: 'medium', due: 'Tomorrow', done: false, assignee: 'Alex Kimani' },
+    { id: 't5', title: 'Review onboarding checklist', priority: 'low', due: 'This week', done: false, assignee: 'James Mwangi' },
+    { id: 't6', title: 'Weekly team sync', priority: 'low', due: 'This week', done: true, assignee: 'Alex Kimani' },
+    { id: 't7', title: 'Archive closed deals', priority: 'low', due: 'This week', done: true, assignee: 'Grace Wambui' },
+  ],
+  inbox: [
+    { id: 'm1', from: 'Sarah Mitchell', subject: 'Re: Renewal proposal', preview: 'Thanks Alex, the terms look good. Can we schedule a call this week?', body: 'Hi Alex,\n\nThanks for sending over the renewal proposal. The terms look good to our team. Can we schedule a quick call this week to finalize the details?\n\nLooking forward to another great year together.\n\nBest,\nSarah', time: '9:42 AM', unread: true },
+    { id: 'm2', from: 'James Okoro', subject: 'Demo follow-up — Vertex Labs', preview: 'The team really enjoyed the demo. We have a few questions about integration.', body: 'Hello Alex,\n\nThe team really enjoyed the demo yesterday. We have a few questions about integration with our existing stack. Could you share the technical documentation?\n\nRegards,\nJames', time: '8:15 AM', unread: true },
+    { id: 'm3', from: 'Emily Chen', subject: 'Invoice #INV-2041', preview: 'Please find the invoice attached. Payment terms are net 30.', body: 'Hi,\n\nPlease find invoice #INV-2041 attached. Payment terms are net 30. Let me know if you need anything else.\n\nThanks,\nEmily', time: 'Yesterday', unread: false },
+    { id: 'm4', from: 'David Ochieng', subject: 'Introduction to Kite Ventures', preview: 'Following up on our conversation at the conference last week.', body: 'Hi Alex,\n\nFollowing up on our conversation at the conference last week. I would love to explore how WeavrCRM can support our growing sales team.\n\nCheers,\nDavid', time: 'Yesterday', unread: false },
+    { id: 'm5', from: 'WeavrCRM Team', subject: 'Your weekly digest is ready', preview: 'Here is what happened in your workspace this week.', body: 'Hello Alex,\n\nHere is what happened in your workspace this week: 12 new leads, 5 deals closed, and 3 tasks completed.\n\nKeep up the great work!\nThe WeavrCRM Team', time: 'Mon', unread: false },
+    { id: 'm6', from: 'Priya Nair', subject: 'Contract signed!', preview: 'We have signed the contract. Excited to get started.', body: 'Hi Alex,\n\nWe have signed the contract and sent it over. Excited to get started with the onboarding process.\n\nBest,\nPriya', time: 'Mon', unread: false },
+    { id: 'm7', from: 'Marcus Bell', subject: 'Quick question about pricing', preview: 'Do you offer a discount for annual billing?', body: 'Hey,\n\nDo you offer a discount for annual billing? We are comparing a few options internally.\n\nThanks,\nMarcus', time: 'Fri', unread: false },
+  ],
+  chatThreads: [
+    { id: 'ch1', name: 'Grace Wambui', status: 'online', messages: [
+      { id: 'cm1', author: 'Grace Wambui', text: 'Hey Alex, did you get a chance to review the Q3 forecast?', time: '9:30 AM', mine: false },
+      { id: 'cm2', author: 'Me', text: 'Yes! Looks solid. I just have one note on the Orbit Systems deal.', time: '9:33 AM', mine: true },
+      { id: 'cm3', author: 'Grace Wambui', text: 'Sure, what is it?', time: '9:34 AM', mine: false },
+      { id: 'cm4', author: 'Me', text: "Let's bump the value up to $42,800 — they expanded their team.", time: '9:36 AM', mine: true },
+      { id: 'cm5', author: 'Grace Wambui', text: 'Great catch, updating it now.', time: '9:37 AM', mine: false },
+    ] },
+    { id: 'ch2', name: 'James Mwangi', status: 'online', messages: [
+      { id: 'cm6', author: 'James Mwangi', text: 'Team sync in 10 minutes?', time: '10:02 AM', mine: false },
+      { id: 'cm7', author: 'Me', text: "I'm there.", time: '10:03 AM', mine: true },
+    ] },
+    { id: 'ch3', name: 'Emily Chen', status: 'away', messages: [
+      { id: 'cm8', author: 'Emily Chen', text: 'Thanks for the quick turnaround on the invoice!', time: 'Yesterday', mine: false },
+      { id: 'cm9', author: 'Me', text: 'Of course, happy to help.', time: 'Yesterday', mine: true },
+    ] },
+    { id: 'ch4', name: 'Sales Team', status: 'online', messages: [
+      { id: 'cm10', author: 'Grace Wambui', text: 'We hit 85% of the monthly target!', time: 'Yesterday', mine: false },
+      { id: 'cm11', author: 'Me', text: 'Amazing work everyone 🎉', time: 'Yesterday', mine: true },
+    ] },
+  ],
+  appointments: [
+    { id: 'a1', title: 'Discovery call — Vertex Labs', withPerson: 'James Okoro', date: '2026-11-30', time: '10:00 AM', type: 'call', color: '' },
+    { id: 'a2', title: 'Proposal review — Orbit Systems', withPerson: 'Priya Nair', date: '2026-11-30', time: '02:30 PM', type: 'meeting', color: 'blue' },
+    { id: 'a3', title: 'Renewal discussion', withPerson: 'Sarah Mitchell', date: '2026-12-01', time: '11:00 AM', type: 'call', color: '' },
+    { id: 'a4', title: 'Team standup', withPerson: 'Internal', date: '2026-12-01', time: '09:00 AM', type: 'meeting', color: 'amber' },
+    { id: 'a5', title: 'Onboarding kickoff', withPerson: 'Emily Chen', date: '2026-12-03', time: '03:00 PM', type: 'meeting', color: 'blue' },
+    { id: 'a6', title: 'Check-in — Kite Ventures', withPerson: 'David Ochieng', date: '2026-12-04', time: '01:00 PM', type: 'call', color: '' },
+  ],
+  notifications: [
+    { id: 'n1', text: 'Sarah Mitchell replied to your email', time: '12 min ago', icon: 'mail' },
+    { id: 'n2', text: 'New lead assigned: Marcus Bell', time: '1 hour ago', icon: 'userplus' },
+    { id: 'n3', text: 'Deal won: Everline — $52,000', time: '3 hours ago', icon: 'award' },
+    { id: 'n4', text: 'Your weekly report is ready', time: 'Yesterday', icon: 'report' },
+  ],
+  training: [
+    { id: 'tr1', title: 'Advanced Sales Negotiation', desc: '8 lessons · 2h 15m', progress: 75, color: '#c6ff00', icon: 'trend' },
+    { id: 'tr2', title: 'Product Fundamentals', desc: '12 lessons · 3h 40m', progress: 100, color: '#7fd1ff', icon: 'book' },
+    { id: 'tr3', title: 'CRM Mastery for Managers', desc: '10 lessons · 2h 50m', progress: 40, color: '#ffcf5c', icon: 'target' },
+    { id: 'tr4', title: 'Customer Success Essentials', desc: '6 lessons · 1h 30m', progress: 0, color: '#a99bff', icon: 'award' },
+  ],
+  budgets: [
+    { id: 'b1', name: 'Sales & Marketing', spent: 18400, total: 25000 },
+    { id: 'b2', name: 'Technology & Tools', spent: 7200, total: 10000 },
+    { id: 'b3', name: 'Team Operations', spent: 9500, total: 12000 },
+    { id: 'b4', name: 'Training & Development', spent: 2800, total: 6000 },
+    { id: 'b5', name: 'Travel & Events', spent: 6100, total: 8000 },
+  ],
+  revenue: [42, 55, 48, 68, 61, 79, 72, 88, 81, 96, 91, 108],
+  revenuePrev: [35, 41, 44, 50, 47, 58, 62, 66, 70, 74, 78, 82],
+}

@@ -1,0 +1,80 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { MoreHorizontal, Phone, Plus, Send } from 'lucide-react'
+import { useStore } from '../data/store'
+import { useToast } from '../components/Toast'
+import { Avatar, Button, Card, CardHead, Empty } from '../components/ui'
+
+export function Chat() {
+  const { db, sendMessage } = useStore()
+  const { notify } = useToast()
+  const [active, setActive] = useState(db.chatThreads[0]?.id ?? '')
+  const [text, setText] = useState('')
+  const feedRef = useRef<HTMLDivElement>(null)
+  const thread = db.chatThreads.find(c => c.id === active) ?? db.chatThreads[0]
+
+  useEffect(() => { if (feedRef.current) feedRef.current.scrollTop = feedRef.current.scrollHeight }, [thread])
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (!text.trim() || !thread) return
+    sendMessage(thread.id, text)
+    setText('')
+    notify('Message sent', 'good')
+  }
+
+  return (
+    <div className="animate-rise grid gap-4 lg:grid-cols-[minmax(220px,270px)_minmax(0,1fr)]">
+      <Card className="overflow-hidden">
+        <CardHead
+          title="Conversations"
+          subtitle={`${db.chatThreads.length} channels & chats`}
+          right={<Button size="icon" onClick={() => notify('New conversation started')} aria-label="New chat"><Plus size={15} /></Button>}
+        />
+        <div className="max-h-[540px] overflow-y-auto">
+          {db.chatThreads.map(c => (
+            <button
+              key={c.id}
+              onClick={() => setActive(c.id)}
+              className={`flex w-full items-center gap-3 border-b border-line px-5 py-3 text-left last:border-0 hover:bg-volt/[0.06] ${thread?.id === c.id ? 'bg-volt/10' : ''}`}
+            >
+              <Avatar name={c.name} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[12.5px] font-semibold">{c.name}</div>
+                <div className="truncate text-[10.5px] text-muted">{c.messages[c.messages.length - 1]?.text}</div>
+              </div>
+              <span className={`h-[7px] w-[7px] flex-none rounded-full ${c.status === 'online' ? 'bg-good' : 'bg-muted2'}`} />
+            </button>
+          ))}
+        </div>
+      </Card>
+
+      {thread ? (
+        <Card className="flex h-[620px] flex-col overflow-hidden">
+          <div className="flex items-center gap-3 border-b border-line px-4 py-3.5">
+            <Avatar name={thread.name} />
+            <div>
+              <div className="text-[13px] font-semibold">{thread.name}</div>
+              <div className="flex items-center gap-1.5 text-[10.5px] text-good"><span className="h-1.5 w-1.5 rounded-full bg-good" />{thread.status}</div>
+            </div>
+            <div className="ml-auto flex gap-2">
+              <Button size="icon" onClick={() => notify('Calling...')} aria-label="Call"><Phone size={15} /></Button>
+              <Button size="icon" aria-label="More"><MoreHorizontal size={15} /></Button>
+            </div>
+          </div>
+          <div ref={feedRef} className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
+            {thread.messages.map(m => (
+              <div key={m.id} className={`max-w-[70%] rounded-[13px] px-3.5 py-2.5 text-[12.5px] leading-relaxed ${m.mine ? 'self-end rounded-br-[4px] bg-gradient-to-br from-volt-hi to-volt-lo font-medium text-[#0a0d06]' : 'self-start rounded-bl-[4px] border border-line bg-panel2'}`}>
+                {m.text}
+                <span className={`mt-1 block text-[9.5px] ${m.mine ? 'opacity-60' : 'text-muted2'}`}>{m.time}</span>
+              </div>
+            ))}
+          </div>
+          <form onSubmit={submit} className="flex gap-2 border-t border-line p-3.5">
+            <input className="input flex-1" value={text} onChange={e => setText(e.target.value)} placeholder="Type a message..." autoComplete="off" />
+            <Button variant="accent" size="icon" type="submit" aria-label="Send"><Send size={16} /></Button>
+          </form>
+        </Card>
+      ) : <Empty>No conversations yet.</Empty>}
+    </div>
+  )
+}
