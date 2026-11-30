@@ -1,28 +1,24 @@
 import type { FormEvent } from 'react'
 import { Check, LogOut, Moon, Sun, UserRound } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { useLogout } from '../auth/useLogout'
 import { isSupabaseConfigured } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { Button, Card, CardHead, Field, PageHead, Tag } from '../components/ui'
 
 export function Settings({ theme, onToggleTheme }: { theme: 'dark' | 'light'; onToggleTheme: () => void }) {
   const { notify } = useToast()
-  const { mode, email, signOut } = useAuth()
-  const navigate = useNavigate()
+  const { email } = useAuth()
+  const logout = useLogout()
 
   const save = (e: FormEvent) => { e.preventDefault(); notify('Settings saved successfully', 'good') }
-  const signOutNow = async () => {
-    try { await signOut(); navigate('/signin'); notify('Signed out', 'good') }
-    catch (err) { notify(err instanceof Error ? err.message : 'Unable to sign out', 'bad') }
-  }
 
   return (
     <div className="animate-rise">
       <PageHead
         title="Settings"
         subtitle="Configure your workspace and preferences"
-        actions={mode === 'supabase' ? <Button size="sm" onClick={signOutNow}><LogOut size={14} /> Sign out</Button> : undefined}
+        actions={<Button size="sm" onClick={() => { void logout() }}><LogOut size={14} /> Sign out</Button>}
       />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>

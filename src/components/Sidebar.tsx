@@ -5,8 +5,8 @@ import {
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { useLogout } from '../auth/useLogout'
 import { useStore } from '../data/store'
-import { useToast } from './Toast'
 import { cx, NAV } from '../lib/utils'
 
 const ICONS: Record<string, LucideIcon> = {
@@ -37,8 +37,8 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { db } = useStore()
-  const { mode, email, signOut } = useAuth()
-  const { notify } = useToast()
+  const { email } = useAuth()
+  const logout = useLogout()
   const route = pathname.replace('/', '') || 'home'
   const badges: Record<string, number> = {
     inbox: db.inbox.filter(m => m.unread).length,
@@ -112,17 +112,12 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           </span>
           <ChevronRight size={16} className="ml-auto rotate-90 text-muted" />
         </button>
-        {mode === 'supabase' && (
-          <button
-            className="mt-1.5 flex w-full items-center gap-2.5 rounded-[9px] px-3 py-2 text-left text-[12px] text-muted hover:bg-bad/10 hover:text-bad"
-            onClick={async () => {
-              try { await signOut(); navigate('/signin'); notify('Signed out', 'good') }
-              catch (err) { notify(err instanceof Error ? err.message : 'Unable to sign out', 'bad') }
-            }}
-          >
-            <LogOut size={15} /> Sign out
-          </button>
-        )}
+        <button
+          className="mt-1.5 flex w-full items-center gap-2.5 rounded-[9px] px-3 py-2 text-left text-[12px] text-muted hover:bg-bad/10 hover:text-bad"
+          onClick={() => { void logout() }}
+        >
+          <LogOut size={15} /> Sign out
+        </button>
       </div>
     </aside>
   )

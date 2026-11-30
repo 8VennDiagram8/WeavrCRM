@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
-  Bell, CalendarDays, Mail, Menu, Moon, Plus, Search, Sun, Target,
-  UserPlus, ListChecks, Wallet, type LucideIcon,
+  Bell, CalendarDays, ChevronDown, LogOut, Mail, Menu, Moon, Plus, Search,
+  Settings, Sun, Target, UserPlus, UserRound, ListChecks, Wallet, type LucideIcon,
 } from 'lucide-react'
+import { useAuth } from '../auth/AuthContext'
+import { useLogout } from '../auth/useLogout'
 import { useStore } from '../data/store'
 import { money, PAGE_META } from '../lib/utils'
 import { useToast } from './Toast'
@@ -23,7 +25,11 @@ export function Topbar({ onMenu, theme, onToggleTheme }: { onMenu: () => void; t
   const navigate = useNavigate()
   const { db, clearNotifications } = useStore()
   const { notify } = useToast()
+  const { mode, email } = useAuth()
+  const logout = useLogout()
   const [quickOpen, setQuickOpen] = useState(false)
+  const [userOpen, setUserOpen] = useState(false)
+  const [confirmLogout, setConfirmLogout] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -31,6 +37,7 @@ export function Topbar({ onMenu, theme, onToggleTheme }: { onMenu: () => void; t
   const [createKind, setCreateKind] = useState<CreateKind | null>(null)
   const quickRef = useRef<HTMLDivElement>(null)
   const notifRef = useRef<HTMLDivElement>(null)
+  const userRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
 
   const route = pathname.replace('/', '') || 'home'
@@ -41,10 +48,11 @@ export function Topbar({ onMenu, theme, onToggleTheme }: { onMenu: () => void; t
       const target = e.target as Node
       if (quickRef.current && !quickRef.current.contains(target)) setQuickOpen(false)
       if (notifRef.current && !notifRef.current.contains(target)) setNotifOpen(false)
+      if (userRef.current && !userRef.current.contains(target)) setUserOpen(false)
     }
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); searchRef.current?.focus() }
-      if (e.key === 'Escape') { setQuickOpen(false); setNotifOpen(false); setSearchOpen(false); setCreateKind(null); setSubmitted('') }
+      if (e.key === 'Escape') { setQuickOpen(false); setNotifOpen(false); setUserOpen(false); setSearchOpen(false); setCreateKind(null); setConfirmLogout(false); setSubmitted('') }
     }
     document.addEventListener('pointerdown', onDown)
     document.addEventListener('keydown', onKey)
@@ -93,7 +101,7 @@ export function Topbar({ onMenu, theme, onToggleTheme }: { onMenu: () => void; t
           </Button>
 
           <div className="relative" ref={notifRef}>
-            <Button size="icon" className="relative" onClick={() => { setNotifOpen(v => !v); setQuickOpen(false) }} title="Notifications" aria-label="Notifications">
+            <Button size="icon" className="relative" onClick={() => { setNotifOpen(v => !v); setQuickOpen(false); setUserOpen(false) }} title="Notifications" aria-label="Notifications">
               <Bell size={19} />
               {db.notifications.length > 0 && <span className="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-volt shadow-[0_0_0_2px_var(--panel),0_0_8px_rgba(198,255,0,.7)]" />}
             </Button>
@@ -117,7 +125,7 @@ export function Topbar({ onMenu, theme, onToggleTheme }: { onMenu: () => void; t
           </div>
 
           <div className="relative" ref={quickRef}>
-            <Button variant="accent" size="sm" onClick={() => { setQuickOpen(v => !v); setNotifOpen(false) }}>
+            <Button variant="accent" size="sm" onClick={() => { setQuickOpen(v => !v); setNotifOpen(false); setUserOpen(false) }}>
               <Plus size={16} /> <span className="hidden sm:inline">New</span>
             </Button>
             {quickOpen && (
@@ -126,7 +134,7 @@ export function Topbar({ onMenu, theme, onToggleTheme }: { onMenu: () => void; t
                   <button
                     key={item.kind}
                     className="flex w-full items-center gap-3 rounded-[9px] p-2 text-left hover:bg-volt/[0.08]"
-                    onClick={() => { setCreateKind(item.kind); setQuickOpen(false) }}
+                    onClick={() => { setCreateKind(item.kind); setQuickOpen(false); setUserOpen(false) }}
                   >
                     <span className="grid h-9 w-9 place-items-center rounded-[10px] border border-line bg-panel3 text-volt"><item.icon size={17} /></span>
                     <span className="min-w-0">
@@ -138,10 +146,56 @@ export function Topbar({ onMenu, theme, onToggleTheme }: { onMenu: () => void; t
               </div>
             )}
           </div>
+
+          <div className="relative" ref={userRef}>
+            <button
+              className="flex h-[38px] items-center gap-2 rounded-[10px] border border-line bg-panel p-1 pr-2 text-ink2 hover:border-line-strong hover:text-ink"
+              onClick={() => { setUserOpen(v => !v); setQuickOpen(false); setNotifOpen(false) }}
+              aria-label="Account menu"
+              title={email ?? 'Account'}
+            >
+              <span className="grid h-7 w-7 place-items-center rounded-[8px] border border-line bg-panel3 text-muted"><UserRound size={15} /></span>
+              <ChevronDown size={14} className={`transition-transform ${userOpen ? 'rotate-180' : ''}`} />
+            </button>
+            {userOpen && (
+              <div className="card absolute right-0 top-[46px] z-50 w-[min(260px,calc(100vw-32px))] p-2 shadow-2xl">
+                <div className="border-b border-line px-2 pb-3 pt-2">
+                  <div className="text-[11px] text-muted">Signed in as</div>
+                  <div className="truncate text-[12.5px] font-semibold">{email ?? 'Local workspace'}</div>
+                  <div className="mt-0.5 text-[10px] text-muted2">{mode === 'supabase' ? 'Supabase account' : 'Local storage mode'}</div>
+                </div>
+                <button
+                  className="mt-1 flex w-full items-center gap-2.5 rounded-[9px] px-2 py-2 text-left text-[12.5px] text-ink2 hover:bg-volt/[0.08]"
+                  onClick={() => { navigate('/settings'); setUserOpen(false) }}
+                >
+                  <Settings size={15} /> Settings
+                </button>
+                <button
+                  className="flex w-full items-center gap-2.5 rounded-[9px] px-2 py-2 text-left text-[12.5px] text-bad hover:bg-bad/10"
+                  onClick={() => { setConfirmLogout(true); setUserOpen(false) }}
+                >
+                  <LogOut size={15} /> Sign out
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
       <CreateModal kind={createKind} onClose={() => setCreateKind(null)} />
+
+      {confirmLogout && (
+        <Modal
+          title="Sign out?"
+          onClose={() => setConfirmLogout(false)}
+          footer={<>
+            <Button onClick={() => setConfirmLogout(false)}>Cancel</Button>
+            <Button className="border-bad/40 text-bad" onClick={() => { setConfirmLogout(false); void logout() }}><LogOut size={14} /> Sign out</Button>
+          </>}
+        >
+          <p className="text-[12.5px] leading-relaxed text-muted">You'll need to sign in again to access your workspace.</p>
+        </Modal>
+      )}
 
       {searchOpen && (
         <Modal title={`Search results for “${submitted}”`} onClose={() => setSearchOpen(false)}>
