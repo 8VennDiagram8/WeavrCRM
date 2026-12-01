@@ -72,6 +72,7 @@ interface StoreValue {
   removeBudget: (id: ID) => void
   addMail: (input: Omit<Mail, 'id'>) => void
   addThread: (name: string) => ID
+  removeThread: (id: ID) => void
   addMember: (input: Omit<Member, 'id'>) => void
   removeMember: (id: ID) => void
   addFeedback: (input: Omit<Feedback, 'id'>) => void
@@ -223,6 +224,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return row.id
   }
 
+  const removeThread = (id: ID) => {
+    setDb({ ...db, chatThreads: db.chatThreads.filter(t => t.id !== id) })
+    drop('chat_threads', id)
+  }
+
   const addMember = (input: Omit<Member, 'id'>) => {
     const row: Member = { id: uid(), ...input }
     setDb({ ...db, members: [...db.members, row] })
@@ -254,7 +260,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addContact, removeContact, addTask, toggleTask, removeTask,
     addLead, moveLead, removeLead, addAppointment, removeAppointment,
     readMail, removeMail, sendMessage, clearNotifications, advanceCourse,
-    addBudget, removeBudget, addMail, addThread,
+    addBudget, removeBudget, addMail, addThread, removeThread,
     addMember, removeMember, addFeedback, updateFeedbackStatus, removeFeedback,
   }
 

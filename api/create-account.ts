@@ -46,5 +46,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   await supabase.from('email_verifications').update({ verified: true }).eq('email', email)
 
+  // Register the new user as a workspace member so they appear in team chat.
+  await supabase.from('workspace_members').upsert({
+    id: `member-${email}`,
+    name: email.split('@')[0],
+    email,
+    role: 'Member',
+    active: true,
+  }, { onConflict: 'id' })
+
   return res.status(200).json({ ok: true })
 }
