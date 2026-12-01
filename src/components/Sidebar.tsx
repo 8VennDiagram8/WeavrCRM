@@ -1,7 +1,7 @@
 import {
   BarChart3, CalendarDays, ChevronRight, GraduationCap, Home,
   Inbox, LayoutDashboard, LayoutGrid, ListChecks, LogOut, MessageSquareText, MessagesSquare,
-  Settings, Target, UserRound, Users, UsersRound, Wallet, X, type LucideIcon,
+  Lightbulb, Settings, Target, UserRound, Users, UsersRound, Wallet, X, type LucideIcon,
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
@@ -103,6 +103,12 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
             <span className="block max-w-[150px] truncate text-[10.5px] text-muted">{email ?? 'Open settings'}</span>
           </span>
           <ChevronRight size={16} className="ml-auto rotate-90 text-muted" />
+        </button>
+        <button
+          className="mt-1 flex w-full items-center gap-2.5 rounded-[9px] px-3 py-2 text-left text-[12px] text-muted hover:bg-volt/[0.08] hover:text-volt-hi"
+          onClick={() => go('user-feedback')}
+        >
+          <Lightbulb size={15} /> Feedback
         </button>
         <button
           className="mt-1.5 flex w-full items-center gap-2.5 rounded-[9px] px-3 py-2 text-left text-[12px] text-muted hover:bg-bad/10 hover:text-bad"
