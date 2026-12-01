@@ -73,7 +73,7 @@ create table if not exists public.notifications (
 create table if not exists public.training_courses (
   id text primary key,
   title text not null,
-  desc text default '',
+  description text default '',
   progress integer not null default 0,
   color text default '#c6ff00',
   icon text default 'book',

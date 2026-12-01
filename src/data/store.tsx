@@ -29,7 +29,7 @@ const loaders: Loader[] = [
   { key: 'chatThreads', table: 'chat_threads', map: r => ({ id: r.id, name: r.name, status: r.status, messages: r.messages ?? [] }) },
   { key: 'appointments', table: 'appointments', map: r => ({ id: r.id, title: r.title, withPerson: r.with_person, date: r.date, time: r.time, type: r.type, color: r.color }) },
   { key: 'notifications', table: 'notifications', map: r => ({ id: r.id, text: r.text, time: r.time, icon: r.icon }) },
-  { key: 'training', table: 'training_courses', map: r => ({ id: r.id, title: r.title, desc: r.desc, progress: r.progress, color: r.color, icon: r.icon }) },
+  { key: 'training', table: 'training_courses', map: r => ({ id: r.id, title: r.title, desc: r.description, progress: r.progress, color: r.color, icon: r.icon }) },
   { key: 'budgets', table: 'budgets', map: r => ({ id: r.id, name: r.name, spent: Number(r.spent), total: Number(r.total) }) },
   { key: 'members', table: 'workspace_members', map: r => ({ id: r.id, name: r.name, email: r.email, role: r.role, active: r.active }) },
   { key: 'feedback', table: 'user_feedback', map: r => ({ id: r.id, author: r.author, type: r.type, message: r.message, status: r.status, createdAt: r.created_at }) },
@@ -197,7 +197,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const next = db.training.map(c => c.id === id ? { ...c, progress: Math.min(c.progress + 25, 100) } : c)
     setDb({ ...db, training: next })
     const updated = next.find(c => c.id === id)
-    if (updated) push('training_courses', updated)
+    if (updated) push('training_courses', { id: updated.id, title: updated.title, description: updated.desc, progress: updated.progress, color: updated.color, icon: updated.icon })
   }
 
   const addBudget = (input: Omit<Budget, 'id'>) => {
