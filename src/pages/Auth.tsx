@@ -5,7 +5,7 @@ import { BrandMark } from '../components/Sidebar'
 import { useAuth } from '../auth/AuthContext'
 import { useToast } from '../components/Toast'
 import { Button } from '../components/ui'
-import { sendVerificationCode, verifyCode } from '../lib/verification'
+import { createAccount, sendVerificationCode } from '../lib/verification'
 
 function AuthShell({ children, heading, subtitle }: { children: ReactNode; heading: string; subtitle: string }) {
   return (
@@ -132,7 +132,7 @@ export function SignInPage() {
 }
 
 export function SignUpPage() {
-  const { mode, signUp } = useAuth()
+  const { mode, signIn } = useAuth()
   const navigate = useNavigate()
   const { notify } = useToast()
   const [step, setStep] = useState<'details' | 'code'>('details')
@@ -161,14 +161,10 @@ export function SignUpPage() {
     setError('')
     setBusy(true)
     try {
-      await verifyCode(email, code)
-      const result = await signUp(email, password)
-      if (result.needsConfirmation) {
-        setError('Your email still needs confirmation in Supabase. Check your inbox.')
-      } else {
-        notify('Account created successfully', 'good')
-        navigate('/')
-      }
+      await createAccount(email, password, code)
+      await signIn(email, password)
+      notify('Account created successfully', 'good')
+      navigate('/')
     } catch (err) { setError(err instanceof Error ? err.message : 'Unable to verify code') }
     finally { setBusy(false) }
   }
