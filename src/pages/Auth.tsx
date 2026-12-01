@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Check, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Sparkles, Users } from 'lucide-react'
+import { Check, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Users } from 'lucide-react'
 import { BrandMark } from '../components/Sidebar'
 import { useAuth } from '../auth/AuthContext'
 import { Button } from '../components/ui'
@@ -20,7 +20,6 @@ function AuthShell({ children, heading, subtitle }: { children: ReactNode; headi
         </div>
 
         <div className="relative max-w-md">
-          <span className="tag mb-5"><Sparkles size={12} /> Built for modern teams</span>
           <h2 className="text-[40px] font-extrabold leading-[1.1] tracking-tight">
             Your workspace, <span className="metallic-text">beautifully organized.</span>
           </h2>
@@ -89,16 +88,6 @@ function PasswordField({ value, onChange, disabled = false }: { value: string; o
   )
 }
 
-function LocalNotice() {
-  return (
-    <div className="mb-5 rounded-[10px] border border-line bg-panel2 p-3.5 text-[12px] leading-relaxed text-muted">
-      <div className="mb-1.5 flex items-center gap-2 font-semibold text-warn"><ShieldCheck size={15} /> Supabase is not configured</div>
-      Sign in and sign up become available once you add your Supabase URL and anon key. You can still use the workspace with local storage.
-      <Link to="/" className="mt-2 flex items-center gap-1 font-semibold text-volt hover:underline">Continue to workspace <ArrowRight size={13} /></Link>
-    </div>
-  )
-}
-
 export function SignInPage() {
   const { mode, signIn } = useAuth()
   const navigate = useNavigate()
@@ -117,7 +106,6 @@ export function SignInPage() {
 
   return (
     <AuthShell heading="Welcome back" subtitle="Sign in to continue to your workspace.">
-      {mode === 'local' && <LocalNotice />}
       <form onSubmit={submit} className="mt-7">
         <label className="mb-4 block">
           <span className="mb-1.5 block text-[11.5px] font-semibold text-ink2">Email address</span>
@@ -166,7 +154,6 @@ export function SignUpPage() {
 
   return (
     <AuthShell heading="Create your account" subtitle="Start organizing your workspace in minutes.">
-      {mode === 'local' && <LocalNotice />}
       <form onSubmit={submit} className="mt-7">
         <label className="mb-4 block">
           <span className="mb-1.5 block text-[11.5px] font-semibold text-ink2">Email address</span>
