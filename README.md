@@ -29,8 +29,8 @@ Open `http://localhost:5173`. The workspace starts **completely empty** — ther
 4. Copy `.env.example` to `.env.local` and fill in your project URL and anon key:
 
    ```env
-   VITE_SUPABASE_URL=https://your-project.supabase.co
-   VITE_SUPABASE_ANON_KEY=your-anon-key
+   SUPABASE_URL=https://your-project.supabase.co
+   SUPABASE_ANON_KEY=your-anon-key
    ```
 
 5. Restart the dev server. You'll be redirected to `/signin`; create an account at `/signup`. Once signed in, data loads from Supabase and changes sync back. **Sign out** is available in the sidebar and in Settings.
