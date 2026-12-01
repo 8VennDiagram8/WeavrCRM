@@ -19,17 +19,8 @@ const ICONS: Record<string, LucideIcon> = {
 
 export function BrandMark() {
   return (
-    <div className="grid h-[38px] w-[38px] flex-none place-items-center rounded-[11px] border border-line-strong bg-gradient-to-br from-[#1b2214] to-[#101409] shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_6px_16px_rgba(0,0,0,.4)]">
-      <svg viewBox="0 0 32 32" width="27" height="27" aria-hidden="true">
-        <defs>
-          <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#e8ff6b" /><stop offset="0.5" stopColor="#c6ff00" /><stop offset="1" stopColor="#8fc000" />
-          </linearGradient>
-        </defs>
-        <path fill="url(#brandGrad)" d="M6 5.5h6.4L16 12l3.6-6.5H26L18.4 19c1.9 3.4 1 8-3.6 8-2.1 0-3.8-1.2-4.6-3l3-1.6c.4 1 1 1.5 1.7 1.5 1.3 0 1.8-1.7.9-3.3L6 5.5Z" />
-        <path fill="url(#brandGrad)" d="M2.5 9.5h5l3.8 6.9-3.1 2.1-5.7-9Z" opacity="0.85" />
-        <path fill="url(#brandGrad)" d="M29.5 9.5h-5l-3.8 6.9 3.1 2.1 5.7-9Z" opacity="0.85" />
-      </svg>
+    <div className="grid h-[38px] w-[38px] flex-none place-items-center overflow-hidden rounded-[11px] border border-line-strong bg-gradient-to-br from-[#1b2214] to-[#101409] shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_6px_16px_rgba(0,0,0,.4)]">
+      <img src="/images/WeavrCRM%20Logo.png" alt="WeavrCRM" className="h-[34px] w-[34px] object-contain" />
     </div>
   )
 }
