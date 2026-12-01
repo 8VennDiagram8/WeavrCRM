@@ -106,6 +106,14 @@ create table if not exists public.user_feedback (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.email_verifications (
+  email text primary key,
+  code text not null,
+  expires_at timestamptz not null,
+  verified boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
 -- Row Level Security — only signed-in users can read or write workspace data.
 -- This is a single shared workspace. For multi-tenant use, add a user_id column
 -- to each table and scope policies with using (user_id = auth.uid()).

@@ -33,9 +33,28 @@ Open `http://localhost:5173`. The workspace starts **completely empty** — ther
    SUPABASE_ANON_KEY=your-anon-key
    ```
 
-5. Restart the dev server. You'll be redirected to `/signin`; create an account at `/signup`. Once signed in, data loads from Supabase and changes sync back. **Sign out** is available in the sidebar and in Settings.
+5. Restart the dev server. You'll be redirected to `/signin`; create an account at `/signup`. Sign-up now requires a **Brevo verification code** (see below). Once verified and signed in, data loads from Supabase and changes sync back. **Sign out** is available in the sidebar, the topbar account menu, and in Settings.
 
-Without Supabase credentials, the auth pages explain that sign-in is unavailable and offer a **Continue to workspace** link — the app then works with local storage only.
+### Brevo (signup verification)
+
+1. Create an account at [brevo.com](https://www.brevo.com) and generate an API key (SMTP & API → API Keys).
+2. Verify a sender email address in Brevo (Senders & IP) — this becomes `BREVO_SENDER_EMAIL`.
+3. Add these to `.env.local`:
+
+   ```env
+   BREVO_API_KEY=your-brevo-api-key
+   BREVO_SENDER_EMAIL=verified-sender@yourdomain.com
+   BREVO_SENDER_NAME=WeavrCRM
+   SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+   ```
+
+   `SUPABASE_SERVICE_ROLE_KEY` is required so the Vercel function can store and check verification codes (it bypasses RLS). Never expose it to the client.
+
+4. In Supabase **Authentication → Providers → Email**, disable "Confirm email" if you want Brevo to be the only verification step.
+
+5. Run locally with `vercel dev` (not `npm run dev`) so the `/api/*` functions are available. In production on Vercel, the functions deploy automatically.
+
+Without Supabase credentials, sign-in and sign-up are unavailable and the app works with local storage only.
 
 > **Security note:** RLS currently grants all authenticated users access to one shared workspace. For multi-tenant use, add a `user_id` column to each table and scope the policies with `auth.uid()`.
 

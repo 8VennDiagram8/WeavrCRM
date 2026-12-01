@@ -3,7 +3,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Check, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Users } from 'lucide-react'
 import { BrandMark } from '../components/Sidebar'
 import { useAuth } from '../auth/AuthContext'
+import { useToast } from '../components/Toast'
 import { Button } from '../components/ui'
+import { sendVerificationCode, verifyCode } from '../lib/verification'
 
 function AuthShell({ children, heading, subtitle }: { children: ReactNode; heading: string; subtitle: string }) {
   return (
@@ -132,52 +134,95 @@ export function SignInPage() {
 export function SignUpPage() {
   const { mode, signUp } = useAuth()
   const navigate = useNavigate()
+  const { notify } = useToast()
+  const [step, setStep] = useState<'details' | 'code'>('details')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [code, setCode] = useState('')
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const submit = async (e: FormEvent) => {
+  const sendCode = async (e: FormEvent) => {
     e.preventDefault()
-    setError(''); setNotice('')
+    setError('')
     if (password !== confirm) { setError('Passwords do not match'); return }
     setBusy(true)
     try {
+      await sendVerificationCode(email)
+      setStep('code')
+      notify('Verification code sent to your email', 'good')
+    } catch (err) { setError(err instanceof Error ? err.message : 'Unable to send verification code') }
+    finally { setBusy(false) }
+  }
+
+  const verifyAndCreate = async (e: FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setBusy(true)
+    try {
+      await verifyCode(email, code)
       const result = await signUp(email, password)
-      if (result.needsConfirmation) setNotice('Check your inbox to confirm your email address, then sign in.')
-      else navigate('/')
-    } catch (err) { setError(err instanceof Error ? err.message : 'Unable to create account') }
+      if (result.needsConfirmation) {
+        setError('Your email still needs confirmation in Supabase. Check your inbox.')
+      } else {
+        notify('Account created successfully', 'good')
+        navigate('/')
+      }
+    } catch (err) { setError(err instanceof Error ? err.message : 'Unable to verify code') }
+    finally { setBusy(false) }
+  }
+
+  const resend = async () => {
+    setBusy(true)
+    try { await sendVerificationCode(email); notify('A new code has been sent', 'good') }
+    catch (err) { setError(err instanceof Error ? err.message : 'Unable to resend code') }
     finally { setBusy(false) }
   }
 
   return (
     <AuthShell heading="Create your account" subtitle="Start organizing your workspace in minutes.">
-      <form onSubmit={submit} className="mt-7">
-        <label className="mb-4 block">
-          <span className="mb-1.5 block text-[11.5px] font-semibold text-ink2">Email address</span>
-          <span className="relative block">
-            <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input className="input pl-10" type="email" required autoComplete="email" disabled={mode === 'local'} value={email} onChange={e => setEmail(e.target.value)} />
-          </span>
-        </label>
-        <PasswordField value={password} onChange={setPassword} disabled={mode === 'local'} />
-        <label className="mb-4 block">
-          <span className="mb-1.5 block text-[11.5px] font-semibold text-ink2">Confirm password</span>
-          <span className="relative block">
-            <LockKeyhole size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input className="input pl-10" type="password" required minLength={6} autoComplete="new-password" disabled={mode === 'local'} value={confirm} onChange={e => setConfirm(e.target.value)} />
-          </span>
-        </label>
-        {mode !== 'local' && (
-          <>
-            {error && <div className="mb-4 rounded-[9px] border border-bad/30 bg-bad/10 px-3 py-2.5 text-[12px] text-bad">{error}</div>}
-            {notice && <div className="mb-4 rounded-[9px] border border-good/30 bg-good/10 px-3 py-2.5 text-[12px] text-good">{notice}</div>}
-            <Button variant="accent" type="submit" className="w-full" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</Button>
-          </>
-        )}
-      </form>
+      {step === 'details' ? (
+        <form onSubmit={sendCode} className="mt-7">
+          <label className="mb-4 block">
+            <span className="mb-1.5 block text-[11.5px] font-semibold text-ink2">Email address</span>
+            <span className="relative block">
+              <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+              <input className="input pl-10" type="email" required autoComplete="email" disabled={mode === 'local'} value={email} onChange={e => setEmail(e.target.value)} />
+            </span>
+          </label>
+          <PasswordField value={password} onChange={setPassword} disabled={mode === 'local'} />
+          <label className="mb-4 block">
+            <span className="mb-1.5 block text-[11.5px] font-semibold text-ink2">Confirm password</span>
+            <span className="relative block">
+              <LockKeyhole size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+              <input className="input pl-10" type="password" required minLength={6} autoComplete="new-password" disabled={mode === 'local'} value={confirm} onChange={e => setConfirm(e.target.value)} />
+            </span>
+          </label>
+          {mode !== 'local' && (
+            <>
+              {error && <div className="mb-4 rounded-[9px] border border-bad/30 bg-bad/10 px-3 py-2.5 text-[12px] text-bad">{error}</div>}
+              <Button variant="accent" type="submit" className="w-full" disabled={busy}>{busy ? 'Sending code…' : 'Send verification code'}</Button>
+            </>
+          )}
+        </form>
+      ) : (
+        <form onSubmit={verifyAndCreate} className="mt-7">
+          <div className="mb-4 rounded-[9px] border border-line bg-panel2 px-3 py-2.5 text-[12px] text-muted">
+            We sent a 6-digit code to <span className="font-semibold text-ink">{email}</span>.
+          </div>
+          <label className="mb-4 block">
+            <span className="mb-1.5 block text-[11.5px] font-semibold text-ink2">Verification code</span>
+            <input className="input text-center text-lg tracking-[0.4em]" inputMode="numeric" maxLength={6} required value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} />
+          </label>
+          {error && <div className="mb-4 rounded-[9px] border border-bad/30 bg-bad/10 px-3 py-2.5 text-[12px] text-bad">{error}</div>}
+          <Button variant="accent" type="submit" className="w-full" disabled={busy}>{busy ? 'Verifying…' : 'Verify and create account'}</Button>
+          <div className="mt-4 flex items-center justify-between text-[12px]">
+            <button type="button" className="text-muted hover:text-volt" onClick={() => { setStep('details'); setError(''); setCode('') }}>Change email</button>
+            <button type="button" className="font-semibold text-volt hover:underline" onClick={resend} disabled={busy}>Resend code</button>
+          </div>
+        </form>
+      )}
       <p className="mt-6 text-center text-[12px] text-muted">
         Already have an account? <Link to="/signin" className="font-semibold text-volt hover:underline">Sign in</Link>
       </p>
