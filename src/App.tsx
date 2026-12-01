@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './auth/AuthContext'
 import { BrandMark, Sidebar } from './components/Sidebar'
+import { ChatBubble } from './components/ChatBubble'
 import { Topbar } from './components/Topbar'
 import { Home } from './pages/Home'
 import { Inbox } from './pages/Inbox'
@@ -77,6 +78,7 @@ export default function App() {
           {route === 'settings' ? <Settings theme={theme} onToggleTheme={toggleTheme} /> : <Page />}
         </main>
       </div>
+      {route !== 'chat' && <ChatBubble />}
     </div>
   )
 }
