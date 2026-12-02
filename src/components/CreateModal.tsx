@@ -1,9 +1,10 @@
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../data/store'
-import { CONTACT_STATUSES, PRIORITIES, STAGES, todayISO } from '../lib/utils'
-import type { ContactStatus, Mail, Priority, Stage } from '../types'
+import { CONTACT_STATUSES, PRIORITIES, todayISO } from '../lib/utils'
+import type { ContactStatus, Mail, Priority } from '../types'
 import { useToast } from './Toast'
+import { LeadWizard } from './LeadWizard'
 import { Button, Field, Modal } from './ui'
 
 export type CreateKind = 'contact' | 'task' | 'deal' | 'appointment' | 'budget' | 'compose'
@@ -23,6 +24,7 @@ export function CreateModal({ kind, onClose }: { kind: CreateKind | null; onClos
   const navigate = useNavigate()
 
   if (!kind) return null
+  if (kind === 'deal') return <LeadWizard onClose={onClose} />
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -53,14 +55,6 @@ export function CreateModal({ kind, onClose }: { kind: CreateKind | null; onClos
         })
         notify('Task created', 'good')
         navigate('/tasks')
-        break
-      case 'deal':
-        store.addLead({
-          name: str('name'), company: str('company'),
-          value: Number(str('value')) || 0, stage: str('stage') as Stage, owner: str('owner') || 'Unassigned',
-        })
-        notify('Deal created', 'good')
-        navigate('/leads')
         break
       case 'appointment':
         store.addAppointment({
@@ -117,13 +111,6 @@ export function CreateModal({ kind, onClose }: { kind: CreateKind | null; onClos
           <Field label="Value (USD)"><input className="input" name="value" type="number" min="0" defaultValue={0} /></Field>
           <Field label="Customer"><input className="input" name="customer" /></Field>
         </div>
-      </>
-      case 'deal': return <>
-        <Field label="Contact name"><input className="input" name="name" required /></Field>
-        <Field label="Company"><input className="input" name="company" required /></Field>
-        <Field label="Deal value ($)"><input className="input" name="value" type="number" required min="0" /></Field>
-        <Field label="Stage"><select className="input" name="stage">{STAGES.map(s => <option key={s}>{s}</option>)}</select></Field>
-        <Field label="Owner (optional)"><input className="input" name="owner" /></Field>
       </>
       case 'appointment': return <>
         <Field label="Title"><input className="input" name="title" required /></Field>
