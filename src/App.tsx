@@ -16,6 +16,7 @@ import { Appointments } from './pages/Appointments'
 import { Reports } from './pages/Reports'
 import { Budgets } from './pages/Budgets'
 import { Settings } from './pages/Settings'
+import { Account } from './pages/Account'
 import { FounderDashboard } from './pages/FounderDashboard'
 import { AllUsers } from './pages/AllUsers'
 import { UserFeedback } from './pages/UserFeedback'
@@ -26,6 +27,7 @@ const PAGES: Record<string, () => ReactNode> = {
   chat: Chat, training: Training, contacts: Contacts, leads: Leads,
   appointments: Appointments, reports: Reports, budgets: Budgets,
   'founder-dashboard': FounderDashboard, 'all-users': AllUsers, 'user-feedback': UserFeedback,
+  account: Account,
 }
 
 export default function App() {

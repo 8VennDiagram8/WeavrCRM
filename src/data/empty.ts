@@ -23,4 +23,5 @@ export const emptyDB = (): DBShape => ({
   assignments: [],
   requests: [],
   quotes: [],
+  workSessions: [],
 })

@@ -214,6 +214,14 @@ export interface Quote {
   date: string
 }
 
+export interface WorkSession {
+  id: ID
+  checkIn: string
+  checkOut: string | null
+  hours: number | null
+  proofName: string | null
+}
+
 export interface DBShape {
   contacts: Contact[]
   leads: Lead[]
@@ -236,4 +244,5 @@ export interface DBShape {
   assignments: Assignment[]
   requests: LeadRequest[]
   quotes: Quote[]
+  workSessions: WorkSession[]
 }

@@ -208,6 +208,15 @@ create table if not exists public.quotes (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.work_sessions (
+  id text primary key,
+  check_in timestamptz not null,
+  check_out timestamptz,
+  hours numeric,
+  proof_name text,
+  created_at timestamptz not null default now()
+);
+
 -- Row Level Security — only signed-in users can read or write workspace data.
 -- This is a single shared workspace. For multi-tenant use, add a user_id column
 -- to each table and scope policies with using (user_id = auth.uid()).
@@ -220,7 +229,7 @@ begin
     'appointments', 'notifications', 'training_courses', 'budgets',
     'workspace_members', 'user_feedback', 'process_logs', 'vendors', 'services',
     'curricula', 'lessons', 'training_categories', 'assignments',
-    'lead_requests', 'quotes'
+    'lead_requests', 'quotes', 'work_sessions'
   ] loop
     execute format('alter table public.%I enable row level security', t);
     execute format(

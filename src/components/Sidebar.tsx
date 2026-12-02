@@ -100,7 +100,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
       </nav>
 
       <div className="flex-none border-t border-line p-3">
-        <button className="flex w-full items-center gap-2.5 rounded-[9px] border border-line bg-panel p-2 text-left hover:border-line-strong hover:bg-panel2" onClick={() => go('settings')}>
+        <button className="flex w-full items-center gap-2.5 rounded-[9px] border border-line bg-panel p-2 text-left hover:border-line-strong hover:bg-panel2" onClick={() => go('account')}>
           <span className="grid h-8 w-8 place-items-center rounded-[9px] border border-line bg-panel3 text-muted"><UserRound size={17} /></span>
           <span className="min-w-0 leading-tight">
             <span className="block text-xs font-semibold">Your account</span>

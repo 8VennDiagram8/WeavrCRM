@@ -4,7 +4,7 @@ import { emptyDB } from './empty'
 import { supabase } from '../lib/supabase'
 import { uid } from '../lib/utils'
 import type {
-  Appointment, Assignment, AssignmentStatus, Budget, Contact, Curriculum, DBShape, Feedback, FeedbackStatus, ID, Lead, LeadRequest, Lesson, Mail, MailCategory, Member, ProcessLog, Quote, QuoteStatus, RequestStatus, Service, Stage, Task, TrainingCategory, Vendor,
+  Appointment, Assignment, AssignmentStatus, Budget, Contact, Curriculum, DBShape, Feedback, FeedbackStatus, ID, Lead, LeadRequest, Lesson, Mail, MailCategory, Member, ProcessLog, Quote, QuoteStatus, RequestStatus, Service, Stage, Task, TrainingCategory, Vendor, WorkSession,
 } from '../types'
 import type { ChatThread } from '../types'
 
@@ -47,6 +47,7 @@ const loaders: Loader[] = [
   { key: 'assignments', table: 'assignments', map: r => ({ id: r.id, title: r.title, member: r.member, due: r.due, status: r.status }) },
   { key: 'requests', table: 'lead_requests', map: r => ({ id: r.id, name: r.name, contact: r.contact, status: r.status, source: r.source, date: r.date }) },
   { key: 'quotes', table: 'quotes', map: r => ({ id: r.id, name: r.name, contact: r.contact, status: r.status, value: Number(r.value), date: r.date }) },
+  { key: 'workSessions', table: 'work_sessions', map: r => ({ id: r.id, checkIn: r.check_in, checkOut: r.check_out, hours: r.hours == null ? null : Number(r.hours), proofName: r.proof_name }) },
 ]
 
 function push(table: string, row: Row) {
@@ -116,6 +117,8 @@ interface StoreValue {
   addQuote: (input: Omit<Quote, 'id'>) => void
   setQuoteStatus: (id: ID, status: QuoteStatus) => void
   removeQuote: (id: ID) => void
+  checkIn: () => void
+  checkOut: (proofName: string) => void
 }
 
 const StoreContext = createContext<StoreValue | null>(null)
@@ -424,6 +427,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     drop('quotes', id)
   }
 
+  const checkIn = () => {
+    const row: WorkSession = { id: uid(), checkIn: new Date().toISOString(), checkOut: null, hours: null, proofName: null }
+    setDb({ ...db, workSessions: [...db.workSessions, row] })
+    push('work_sessions', { id: row.id, check_in: row.checkIn, check_out: null, hours: null, proof_name: null })
+  }
+
+  const checkOut = (proofName: string) => {
+    const open = db.workSessions.find(s => !s.checkOut)
+    if (!open) return
+    const now = new Date()
+    const hours = Math.round(((now.getTime() - new Date(open.checkIn).getTime()) / 3_600_000) * 100) / 100
+    const next = db.workSessions.map(s => s.id === open.id ? { ...s, checkOut: now.toISOString(), hours, proofName } : s)
+    setDb({ ...db, workSessions: next })
+    const updated = next.find(s => s.id === open.id)
+    if (updated) push('work_sessions', { id: updated.id, check_in: updated.checkIn, check_out: updated.checkOut, hours: updated.hours, proof_name: updated.proofName })
+  }
+
   const value: StoreValue = {
     db, loading, source: authenticated ? 'supabase' : 'local',
     addContact, removeContact, addTask, toggleTask, removeTask,
@@ -436,6 +456,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addCurriculum, removeCurriculum, addLesson, toggleLesson, removeLesson,
     addCategory, removeCategory, addAssignment, setAssignmentStatus, removeAssignment,
     addRequest, setRequestStatus, removeRequest, addQuote, setQuoteStatus, removeQuote,
+    checkIn, checkOut,
   }
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

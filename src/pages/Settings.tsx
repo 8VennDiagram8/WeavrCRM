@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Building2, Check, Clock, LogOut, Moon, Play, Plus, SlidersHorizontal, Square, Sun, Timer, Trash2, UserRound, Wrench } from 'lucide-react'
-import { useAuth } from '../auth/AuthContext'
+import { Building2, Check, Clock, LogOut, Moon, Play, Plus, SlidersHorizontal, Square, Sun, Timer, Trash2, Wrench } from 'lucide-react'
 import { useLogout } from '../auth/useLogout'
 import { useStore } from '../data/store'
 import { NAV, PROCESS_JOBS, cx, money } from '../lib/utils'
@@ -19,7 +18,6 @@ const formatDuration = (ms: number) => {
 
 export function Settings({ theme, onToggleTheme }: { theme: 'dark' | 'light'; onToggleTheme: () => void }) {
   const { notify } = useToast()
-  const { email } = useAuth()
   const logout = useLogout()
   const { db, setNavVisibility, startProcess, stopProcess, addVendor, removeVendor, addService, removeService } = useStore()
   const [tab, setTab] = useState<Tab>('preferences')
@@ -83,26 +81,6 @@ export function Settings({ theme, onToggleTheme }: { theme: 'dark' | 'light'; on
       {tab === 'preferences' && (
         <div className="animate-rise">
           <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
-              <CardHead title="Profile" subtitle="Your personal information" />
-              <form className="p-5" onSubmit={save}>
-                <div className="mb-5 flex items-center gap-3">
-                  <span className="grid h-14 w-14 place-items-center rounded-[11px] border border-line bg-panel3 text-muted"><UserRound size={24} /></span>
-                  <div>
-                    <div className="text-[12.5px] font-semibold">Profile photo</div>
-                    <div className="text-[11px] text-muted">Profile picture</div>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label="First name"><input className="input" /></Field>
-                  <Field label="Last name"><input className="input" /></Field>
-                </div>
-                <Field label="Email address"><input className="input" type="email" defaultValue={email ?? ''} /></Field>
-                <Field label="Role"><select className="input" defaultValue=""><option value="">Select a role</option><option>Sales Manager</option><option>Sales Representative</option><option>Administrator</option></select></Field>
-                <Button variant="accent" size="sm" type="submit"><Check size={14} /> Save changes</Button>
-              </form>
-            </Card>
-
             <Card>
               <CardHead title="Workspace" subtitle="General preferences" />
               <form className="p-5" onSubmit={save}>

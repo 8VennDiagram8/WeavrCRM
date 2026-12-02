@@ -83,6 +83,7 @@ export const PAGE_META: Record<string, { title: string; subtitle: string }> = {
   reports: { title: 'Reports', subtitle: 'Insights & analytics' },
   budgets: { title: 'Budgets', subtitle: 'Track spending and forecasts' },
   settings: { title: 'Settings', subtitle: 'Configure your workspace' },
+  account: { title: 'Your Account', subtitle: 'Your profile and working hours' },
   'founder-dashboard': { title: 'Dashboard', subtitle: 'Founder overview of your workspace' },
   'all-users': { title: 'All Users', subtitle: 'Manage workspace members' },
   'user-feedback': { title: 'User Feedback', subtitle: 'Listen to what your users are saying' },
