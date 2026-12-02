@@ -1,20 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Bot, ChevronLeft, LayoutList, Lightbulb, MessageSquare, Send, Sparkles, X } from 'lucide-react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Bot, ChevronUp, LayoutList, Lightbulb, MessageSquare, Send, Sparkles, X } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
 import { useStore } from '../data/store'
 import { askGemini } from '../lib/gemini'
 import { money } from '../lib/utils'
 import { Button } from './ui'
 
-type Mode = 'chat' | 'webby' | null
+type Mode = 'chat' | 'webby' | 'tasks' | null
 type ChatMsg = { role: 'user' | 'assistant'; content: string }
 
 const WEBBY_SYSTEM = `You are Webby, a cheerful, uplifting and supportive AI assistant shaped like a cute spider. You help the user manage their CRM (contacts, leads, appointments, tasks). Keep responses warm, encouraging and concise. Add a light touch of spider charm occasionally (for example "spinning a web of insights for you"). Never be negative or discouraging. Address the user kindly and end with a small encouraging note.`
 
 export function FloatingMenu() {
   const { pathname } = useLocation()
-  const navigate = useNavigate()
-  const { db, sendMessage } = useStore()
+  const { db, sendMessage, toggleTask } = useStore()
   const [menuOpen, setMenuOpen] = useState(false)
   const [mode, setMode] = useState<Mode>(null)
   const [chatActive, setChatActive] = useState(db.chatThreads[0]?.id ?? '')
@@ -125,34 +124,18 @@ export function FloatingMenu() {
       {mode === 'webby' && (
         <div className="card fixed bottom-24 right-6 z-[60] flex h-[520px] w-[min(380px,calc(100vw-32px))] flex-col overflow-hidden shadow-2xl">
           <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-            <span className="grid h-9 w-9 place-items-center rounded-[9px] bg-volt/10 text-[20px]">🕷️</span>
+            <img src="/animations/webby.gif" alt="Webby" className="h-9 w-9 rounded-[9px] object-cover" />
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="text-[13px] font-semibold">Webby</span>
-                <span className="rounded-full bg-volt/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-volt">Ai-powered · gemini model</span>
-              </div>
+              <div className="text-[13px] font-semibold">Webby</div>
               <div className="text-[10.5px] text-muted">Your cheerful spider assistant</div>
             </div>
             <Button size="icon" className="ml-auto" onClick={() => setMode(null)} aria-label="Close Webby"><X size={15} /></Button>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 border-b border-line px-3 py-2">
-            {quickActions.map(a => (
-              <button
-                key={a.label}
-                onClick={() => void askWebby(a.prompt, a.label)}
-                disabled={webbyBusy}
-                className="flex items-center gap-1.5 rounded-full border border-line bg-panel3 px-3 py-1 text-[11px] font-semibold text-ink2 transition-colors hover:border-line-strong hover:text-volt disabled:opacity-50"
-              >
-                <a.icon size={12} /> {a.label}
-              </button>
-            ))}
-          </div>
-
           <div ref={webbyFeedRef} className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
             {webbyMessages.map((m, i) => (
               <div key={i} className={`max-w-[88%] rounded-[13px] px-3.5 py-2.5 text-[12.5px] leading-relaxed ${m.role === 'assistant' ? 'self-start rounded-bl-[4px] border border-line bg-panel2' : 'self-end rounded-br-[4px] bg-gradient-to-br from-volt-hi to-volt-lo font-medium text-[#0a0d06]'}`}>
-                {m.role === 'assistant' && <div className="mb-1 text-[10px] font-bold text-volt">Webby 🕷️</div>}
+                {m.role === 'assistant' && <img src="/animations/webby.gif" alt="" className="mb-1 h-4 w-4 rounded-full" />}
                 <div className="whitespace-pre-wrap">{m.content}</div>
               </div>
             ))}
@@ -161,12 +144,45 @@ export function FloatingMenu() {
                 <span className="inline-flex items-center gap-2"><Bot size={13} className="animate-pulse" /> Webby is spinning a web of insights…</span>
               </div>
             )}
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {quickActions.map(a => (
+                <button
+                  key={a.label}
+                  onClick={() => void askWebby(a.prompt, a.label)}
+                  disabled={webbyBusy}
+                  className="flex items-center gap-1.5 rounded-full border border-line bg-panel3 px-3 py-1 text-[11px] font-semibold text-ink2 transition-colors hover:border-line-strong hover:text-volt disabled:opacity-50"
+                >
+                  <a.icon size={12} /> {a.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <form onSubmit={sendWebby} className="flex gap-2 border-t border-line p-3">
             <input className="input h-9 flex-1 text-xs" value={webbyInput} onChange={e => setWebbyInput(e.target.value)} placeholder="Ask Webby anything..." disabled={webbyBusy} />
             <Button variant="accent" size="icon" type="submit" disabled={webbyBusy || !webbyInput.trim()} aria-label="Send to Webby"><Send size={15} /></Button>
           </form>
+        </div>
+      )}
+
+      {mode === 'tasks' && (
+        <div className="card fixed bottom-24 right-6 z-[60] flex max-h-[460px] w-[min(360px,calc(100vw-32px))] flex-col overflow-hidden shadow-2xl">
+          <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+            <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-volt/10 text-volt"><LayoutList size={16} /></span>
+            <div>
+              <div className="text-[13px] font-semibold">Tasks</div>
+              <div className="text-[10.5px] text-muted">{db.tasks.filter(t => !t.done).length} pending</div>
+            </div>
+            <Button size="icon" className="ml-auto" onClick={() => setMode(null)} aria-label="Close tasks"><X size={15} /></Button>
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            {db.tasks.length ? db.tasks.slice(0, 8).map(t => (
+              <label key={t.id} className="flex cursor-pointer items-center gap-2.5 border-b border-line px-4 py-2.5 last:border-0 hover:bg-volt/[0.06]">
+                <input type="checkbox" className="checkbox" checked={t.done} onChange={() => toggleTask(t.id)} />
+                <span className={`text-[12px] ${t.done ? 'text-muted2 line-through' : ''}`}>{t.title}</span>
+              </label>
+            )) : <div className="px-4 py-8 text-center text-[11px] text-muted">No tasks yet.</div>}
+          </div>
         </div>
       )}
 
@@ -179,7 +195,7 @@ export function FloatingMenu() {
             <button onClick={() => openMode('webby')} className="flex items-center gap-2 rounded-full border border-line bg-panel px-4 py-2 text-[12.5px] font-semibold text-ink2 shadow-lg transition-colors hover:border-line-strong hover:text-volt">
               <Bot size={16} /> Webby (AI)
             </button>
-            <button onClick={() => { setMenuOpen(false); navigate('/tasks') }} className="flex items-center gap-2 rounded-full border border-line bg-panel px-4 py-2 text-[12.5px] font-semibold text-ink2 shadow-lg transition-colors hover:border-line-strong hover:text-volt">
+            <button onClick={() => openMode('tasks')} className="flex items-center gap-2 rounded-full border border-line bg-panel px-4 py-2 text-[12.5px] font-semibold text-ink2 shadow-lg transition-colors hover:border-line-strong hover:text-volt">
               <LayoutList size={16} /> Tasks
             </button>
           </div>
@@ -189,7 +205,7 @@ export function FloatingMenu() {
           aria-label="Open quick menu"
           className="grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-volt-hi to-volt-lo text-[#0a0d06] shadow-[0_8px_28px_rgba(198,255,0,.35)] transition-transform hover:scale-105 active:scale-95"
         >
-          {menuOpen ? <X size={22} /> : <ChevronLeft size={22} className="-rotate-90" />}
+          {menuOpen ? <X size={22} /> : <ChevronUp size={22} />}
         </button>
       </div>
     </>
