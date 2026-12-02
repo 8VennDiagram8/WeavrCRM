@@ -143,6 +143,37 @@ export interface Service {
   active: boolean
 }
 
+export interface Curriculum {
+  id: ID
+  name: string
+  description: string
+  level: string
+}
+
+export interface Lesson {
+  id: ID
+  title: string
+  course: string
+  duration: string
+  completed: boolean
+}
+
+export interface TrainingCategory {
+  id: ID
+  name: string
+  description: string
+}
+
+export type AssignmentStatus = 'Assigned' | 'In Progress' | 'Done'
+
+export interface Assignment {
+  id: ID
+  title: string
+  member: string
+  due: string
+  status: AssignmentStatus
+}
+
 export interface DBShape {
   contacts: Contact[]
   leads: Lead[]
@@ -159,4 +190,8 @@ export interface DBShape {
   processLogs: ProcessLog[]
   vendors: Vendor[]
   services: Service[]
+  curricula: Curriculum[]
+  lessons: Lesson[]
+  categories: TrainingCategory[]
+  assignments: Assignment[]
 }

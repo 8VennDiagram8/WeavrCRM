@@ -4,7 +4,7 @@ import { emptyDB } from './empty'
 import { supabase } from '../lib/supabase'
 import { uid } from '../lib/utils'
 import type {
-  Appointment, Budget, Contact, DBShape, Feedback, FeedbackStatus, ID, Lead, Mail, MailCategory, Member, ProcessLog, Service, Stage, Task, Vendor,
+  Appointment, Assignment, AssignmentStatus, Budget, Contact, Curriculum, DBShape, Feedback, FeedbackStatus, ID, Lead, Lesson, Mail, MailCategory, Member, ProcessLog, Service, Stage, Task, TrainingCategory, Vendor,
 } from '../types'
 import type { ChatThread } from '../types'
 
@@ -36,6 +36,10 @@ const loaders: Loader[] = [
   { key: 'processLogs', table: 'process_logs', map: r => ({ id: r.id, job: r.job, startedAt: r.started_at, endedAt: r.ended_at, durationMs: r.duration_ms == null ? null : Number(r.duration_ms) }) },
   { key: 'vendors', table: 'vendors', map: r => ({ id: r.id, name: r.name, contact: r.contact, email: r.email, phone: r.phone, category: r.category }) },
   { key: 'services', table: 'services', map: r => ({ id: r.id, name: r.name, description: r.description, price: Number(r.price), duration: r.duration, active: r.active }) },
+  { key: 'curricula', table: 'curricula', map: r => ({ id: r.id, name: r.name, description: r.description, level: r.level }) },
+  { key: 'lessons', table: 'lessons', map: r => ({ id: r.id, title: r.title, course: r.course, duration: r.duration, completed: r.completed }) },
+  { key: 'categories', table: 'training_categories', map: r => ({ id: r.id, name: r.name, description: r.description }) },
+  { key: 'assignments', table: 'assignments', map: r => ({ id: r.id, title: r.title, member: r.member, due: r.due, status: r.status }) },
 ]
 
 function push(table: string, row: Row) {
@@ -89,6 +93,16 @@ interface StoreValue {
   removeVendor: (id: ID) => void
   addService: (input: Omit<Service, 'id'>) => void
   removeService: (id: ID) => void
+  addCurriculum: (input: Omit<Curriculum, 'id'>) => void
+  removeCurriculum: (id: ID) => void
+  addLesson: (input: Omit<Lesson, 'id'>) => void
+  toggleLesson: (id: ID) => void
+  removeLesson: (id: ID) => void
+  addCategory: (input: Omit<TrainingCategory, 'id'>) => void
+  removeCategory: (id: ID) => void
+  addAssignment: (input: Omit<Assignment, 'id'>) => void
+  setAssignmentStatus: (id: ID, status: AssignmentStatus) => void
+  removeAssignment: (id: ID) => void
 }
 
 const StoreContext = createContext<StoreValue | null>(null)
@@ -313,6 +327,58 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     drop('services', id)
   }
 
+  const addCurriculum = (input: Omit<Curriculum, 'id'>) => {
+    const row: Curriculum = { id: uid(), ...input }
+    setDb({ ...db, curricula: [...db.curricula, row] })
+    push('curricula', row)
+  }
+  const removeCurriculum = (id: ID) => {
+    setDb({ ...db, curricula: db.curricula.filter(c => c.id !== id) })
+    drop('curricula', id)
+  }
+
+  const addLesson = (input: Omit<Lesson, 'id'>) => {
+    const row: Lesson = { id: uid(), ...input }
+    setDb({ ...db, lessons: [...db.lessons, row] })
+    push('lessons', row)
+  }
+  const toggleLesson = (id: ID) => {
+    const next = db.lessons.map(l => l.id === id ? { ...l, completed: !l.completed } : l)
+    setDb({ ...db, lessons: next })
+    const updated = next.find(l => l.id === id)
+    if (updated) push('lessons', updated)
+  }
+  const removeLesson = (id: ID) => {
+    setDb({ ...db, lessons: db.lessons.filter(l => l.id !== id) })
+    drop('lessons', id)
+  }
+
+  const addCategory = (input: Omit<TrainingCategory, 'id'>) => {
+    const row: TrainingCategory = { id: uid(), ...input }
+    setDb({ ...db, categories: [...db.categories, row] })
+    push('training_categories', row)
+  }
+  const removeCategory = (id: ID) => {
+    setDb({ ...db, categories: db.categories.filter(c => c.id !== id) })
+    drop('training_categories', id)
+  }
+
+  const addAssignment = (input: Omit<Assignment, 'id'>) => {
+    const row: Assignment = { id: uid(), ...input }
+    setDb({ ...db, assignments: [...db.assignments, row] })
+    push('assignments', row)
+  }
+  const setAssignmentStatus = (id: ID, status: AssignmentStatus) => {
+    const next = db.assignments.map(a => a.id === id ? { ...a, status } : a)
+    setDb({ ...db, assignments: next })
+    const updated = next.find(a => a.id === id)
+    if (updated) push('assignments', updated)
+  }
+  const removeAssignment = (id: ID) => {
+    setDb({ ...db, assignments: db.assignments.filter(a => a.id !== id) })
+    drop('assignments', id)
+  }
+
   const value: StoreValue = {
     db, loading, source: authenticated ? 'supabase' : 'local',
     addContact, removeContact, addTask, toggleTask, removeTask,
@@ -322,6 +388,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addMember, removeMember, addFeedback, updateFeedbackStatus, removeFeedback,
     setNavVisibility, startProcess, stopProcess,
     addVendor, removeVendor, addService, removeService,
+    addCurriculum, removeCurriculum, addLesson, toggleLesson, removeLesson,
+    addCategory, removeCategory, addAssignment, setAssignmentStatus, removeAssignment,
   }
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
