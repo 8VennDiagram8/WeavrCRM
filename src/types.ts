@@ -220,6 +220,7 @@ export interface WorkSession {
   checkOut: string | null
   hours: number | null
   proofName: string | null
+  proofUrl: string | null
 }
 
 export interface DBShape {

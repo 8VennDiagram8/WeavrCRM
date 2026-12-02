@@ -47,7 +47,7 @@ const loaders: Loader[] = [
   { key: 'assignments', table: 'assignments', map: r => ({ id: r.id, title: r.title, member: r.member, due: r.due, status: r.status }) },
   { key: 'requests', table: 'lead_requests', map: r => ({ id: r.id, name: r.name, contact: r.contact, status: r.status, source: r.source, date: r.date }) },
   { key: 'quotes', table: 'quotes', map: r => ({ id: r.id, name: r.name, contact: r.contact, status: r.status, value: Number(r.value), date: r.date }) },
-  { key: 'workSessions', table: 'work_sessions', map: r => ({ id: r.id, checkIn: r.check_in, checkOut: r.check_out, hours: r.hours == null ? null : Number(r.hours), proofName: r.proof_name }) },
+  { key: 'workSessions', table: 'work_sessions', map: r => ({ id: r.id, checkIn: r.check_in, checkOut: r.check_out, hours: r.hours == null ? null : Number(r.hours), proofName: r.proof_name, proofUrl: r.proof_url }) },
 ]
 
 function push(table: string, row: Row) {
@@ -118,7 +118,8 @@ interface StoreValue {
   setQuoteStatus: (id: ID, status: QuoteStatus) => void
   removeQuote: (id: ID) => void
   checkIn: () => void
-  checkOut: (proofName: string) => void
+  checkOut: (proofName: string, proofUrl: string) => void
+  removeWorkSession: (id: ID) => void
 }
 
 const StoreContext = createContext<StoreValue | null>(null)
@@ -428,20 +429,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
 
   const checkIn = () => {
-    const row: WorkSession = { id: uid(), checkIn: new Date().toISOString(), checkOut: null, hours: null, proofName: null }
+    const row: WorkSession = { id: uid(), checkIn: new Date().toISOString(), checkOut: null, hours: null, proofName: null, proofUrl: null }
     setDb({ ...db, workSessions: [...db.workSessions, row] })
-    push('work_sessions', { id: row.id, check_in: row.checkIn, check_out: null, hours: null, proof_name: null })
+    push('work_sessions', { id: row.id, check_in: row.checkIn, check_out: null, hours: null, proof_name: null, proof_url: null })
   }
 
-  const checkOut = (proofName: string) => {
+  const checkOut = (proofName: string, proofUrl: string) => {
     const open = db.workSessions.find(s => !s.checkOut)
     if (!open) return
     const now = new Date()
     const hours = Math.round(((now.getTime() - new Date(open.checkIn).getTime()) / 3_600_000) * 100) / 100
-    const next = db.workSessions.map(s => s.id === open.id ? { ...s, checkOut: now.toISOString(), hours, proofName } : s)
+    const next = db.workSessions.map(s => s.id === open.id ? { ...s, checkOut: now.toISOString(), hours, proofName, proofUrl } : s)
     setDb({ ...db, workSessions: next })
     const updated = next.find(s => s.id === open.id)
-    if (updated) push('work_sessions', { id: updated.id, check_in: updated.checkIn, check_out: updated.checkOut, hours: updated.hours, proof_name: updated.proofName })
+    if (updated) push('work_sessions', { id: updated.id, check_in: updated.checkIn, check_out: updated.checkOut, hours: updated.hours, proof_name: updated.proofName, proof_url: updated.proofUrl })
+  }
+
+  const removeWorkSession = (id: ID) => {
+    setDb({ ...db, workSessions: db.workSessions.filter(s => s.id !== id) })
+    drop('work_sessions', id)
   }
 
   const value: StoreValue = {
@@ -456,7 +462,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addCurriculum, removeCurriculum, addLesson, toggleLesson, removeLesson,
     addCategory, removeCategory, addAssignment, setAssignmentStatus, removeAssignment,
     addRequest, setRequestStatus, removeRequest, addQuote, setQuoteStatus, removeQuote,
-    checkIn, checkOut,
+    checkIn, checkOut, removeWorkSession,
   }
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

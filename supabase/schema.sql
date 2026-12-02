@@ -214,6 +214,7 @@ create table if not exists public.work_sessions (
   check_out timestamptz,
   hours numeric,
   proof_name text,
+  proof_url text,
   created_at timestamptz not null default now()
 );
 

@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Check, Clock, LogIn, LogOut, UserRound, UploadCloud } from 'lucide-react'
+import { Check, Clock, Eye, LogIn, LogOut, Trash2, UserRound, UploadCloud } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { useStore } from '../data/store'
 import { useToast } from '../components/Toast'
-import { Button, Card, CardHead, Empty, Field, PageHead, StatCard, Tag } from '../components/ui'
+import { Button, Card, CardHead, Empty, Field, Modal, PageHead, StatCard, Tag } from '../components/ui'
 
 const fmtTime = (iso: string) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 const fmtElapsed = (ms: number) => {
@@ -16,9 +16,11 @@ const fmtElapsed = (ms: number) => {
 
 export function Account() {
   const { email } = useAuth()
-  const { db, checkIn, checkOut } = useStore()
+  const { db, checkIn, checkOut, removeWorkSession } = useStore()
   const { notify } = useToast()
   const [proof, setProof] = useState<File | null>(null)
+  const [proofUrl, setProofUrl] = useState('')
+  const [viewingProof, setViewingProof] = useState<{ url: string; name: string } | null>(null)
   const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
@@ -33,11 +35,19 @@ export function Account() {
 
   const saveProfile = (e: FormEvent) => { e.preventDefault(); notify('Profile saved', 'good') }
 
+  const onProofSelected = (file: File | null) => {
+    setProof(file)
+    if (!file) { setProofUrl(''); return }
+    const reader = new FileReader()
+    reader.onload = () => setProofUrl(String(reader.result || ''))
+    reader.readAsDataURL(file)
+  }
+
   const doCheckOut = () => {
-    if (!proof) return
-    checkOut(proof.name)
-    notify(`Checked out — ${((now.getTime() - new Date(active!.checkIn).getTime()) / 3_600_000).toFixed(2)} hours recorded`, 'good')
-    setProof(null)
+    if (!proof || !proofUrl || !active) return
+    checkOut(proof.name, proofUrl)
+    notify(`Checked out — ${((now.getTime() - new Date(active.checkIn).getTime()) / 3_600_000).toFixed(2)} hours recorded`, 'good')
+    setProof(null); setProofUrl('')
   }
 
   return (
@@ -82,9 +92,23 @@ export function Account() {
                   <label className="flex cursor-pointer items-center gap-3 rounded-[9px] border border-dashed border-line bg-panel2 px-4 py-3 text-[12px] text-muted hover:border-line-strong">
                     <UploadCloud size={18} className="text-volt" />
                     <span className="min-w-0 flex-1 truncate">{proof ? proof.name : 'Choose a file (photo, report, document)'}</span>
-                    <input type="file" className="hidden" onChange={e => setProof(e.target.files?.[0] ?? null)} />
+                    <input type="file" className="hidden" accept="image/*,application/pdf" onChange={e => onProofSelected(e.target.files?.[0] ?? null)} />
                   </label>
-                  <Button variant="accent" className="mt-3 w-full" disabled={!proof} onClick={doCheckOut}><LogOut size={15} /> Check out & record hours</Button>
+                  {proof && proofUrl && (
+                    <div className="mt-3 flex items-center gap-3 rounded-[9px] border border-line bg-panel2 p-2">
+                      {proof.type.startsWith('image/') ? (
+                        <img src={proofUrl} alt="Proof preview" className="h-14 w-14 rounded-[7px] object-cover" />
+                      ) : (
+                        <span className="grid h-14 w-14 place-items-center rounded-[7px] bg-panel3 text-muted"><UploadCloud size={18} /></span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[11.5px] font-semibold">{proof.name}</div>
+                        <div className="text-[10px] text-muted">Ready to submit as proof of work</div>
+                      </div>
+                      <Button size="sm" onClick={() => setViewingProof({ url: proofUrl, name: proof.name })}><Eye size={13} /> View</Button>
+                    </div>
+                  )}
+                  <Button variant="accent" className="mt-3 w-full" disabled={!proof || !proofUrl} onClick={doCheckOut}><LogOut size={15} /> Check out & record hours</Button>
                 </div>
               </div>
             ) : (
@@ -112,7 +136,7 @@ export function Account() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-line text-left text-[10px] font-bold uppercase tracking-wider text-muted2">
-                  {['Check in', 'Check out', 'Hours', 'Proof of work'].map(h => <th key={h} className="whitespace-nowrap px-5 py-3">{h}</th>)}
+                  {['Check in', 'Check out', 'Hours', 'Proof of work', 'Actions'].map(h => <th key={h} className="whitespace-nowrap px-5 py-3">{h}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -121,7 +145,17 @@ export function Account() {
                     <td className="px-5 py-3 text-[12px] text-muted">{fmtTime(s.checkIn)}</td>
                     <td className="px-5 py-3 text-[12px] text-muted">{s.checkOut ? fmtTime(s.checkOut) : '—'}</td>
                     <td className="px-5 py-3 text-[12.5px] font-bold text-volt">{s.hours?.toFixed(2)}h</td>
-                    <td className="px-5 py-3 text-[12px]">{s.proofName ?? '—'}</td>
+                    <td className="px-5 py-3 text-[12px]">
+                      {s.proofUrl ? (
+                        <button className="flex items-center gap-2 text-volt hover:underline" onClick={() => setViewingProof({ url: s.proofUrl!, name: s.proofName ?? 'Proof of work' })}>
+                          {s.proofUrl.startsWith('data:image/') || /\.(png|jpe?g|gif|webp)$/i.test(s.proofName ?? '') ? <img src={s.proofUrl} alt="" className="h-9 w-9 rounded-[6px] object-cover" /> : <Eye size={14} />}
+                          <span className="max-w-[140px] truncate">{s.proofName ?? 'View proof'}</span>
+                        </button>
+                      ) : '—'}
+                    </td>
+                    <td className="px-5 py-3">
+                      <button className="text-muted hover:text-bad" onClick={() => { removeWorkSession(s.id); notify('Work session deleted') }} aria-label="Delete work session"><Trash2 size={13} /></button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -129,6 +163,20 @@ export function Account() {
           </div>
         ) : <Empty>No completed sessions yet.</Empty>}
       </Card>
+
+      {viewingProof && (
+        <Modal title={viewingProof.name} onClose={() => setViewingProof(null)} wide>
+          {viewingProof.url.startsWith('data:image/') ? (
+            <img src={viewingProof.url} alt="Proof of work" className="mx-auto max-h-[60vh] max-w-full rounded-[10px] object-contain" />
+          ) : (
+            <div className="flex flex-col items-center gap-4 py-6">
+              <div className="text-[12.5px] text-muted">Preview of {viewingProof.name}</div>
+              <iframe src={viewingProof.url} title="Proof of work" className="h-[50vh] w-full rounded-[10px] border border-line bg-white" />
+              <a href={viewingProof.url} download={viewingProof.name} className="text-[12px] font-semibold text-volt hover:underline">Download file</a>
+            </div>
+          )}
+        </Modal>
+      )}
     </div>
   )
 }

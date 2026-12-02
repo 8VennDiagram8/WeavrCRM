@@ -101,27 +101,27 @@ export function Settings({ theme, onToggleTheme }: { theme: 'dark' | 'light'; on
                 <Button variant="accent" size="sm" type="submit"><Check size={14} /> Save settings</Button>
               </form>
             </Card>
-          </div>
 
-          <Card className="mt-4">
-            <CardHead title="Notifications" subtitle="Choose what you want to hear about" />
-            <div className="flex flex-col gap-1 p-4">
-              {[
-                ['Email notifications', 'Get updates via email', true],
-                ['Deal updates', 'When a deal changes stage', true],
-                ['Task reminders', 'Before tasks are due', true],
-                ['Weekly digest', 'Summary every Monday', false],
-              ].map(([title, desc, enabled]) => (
-                <label key={String(title)} className="flex cursor-pointer items-center gap-3 rounded-[9px] px-3 py-3 hover:bg-volt/[0.06]">
-                  <span className="min-w-0">
-                    <span className="block text-[12.5px] font-semibold">{title}</span>
-                    <span className="block text-[10.5px] text-muted">{desc}</span>
-                  </span>
-                  <input type="checkbox" className="checkbox ml-auto" defaultChecked={Boolean(enabled)} />
-                </label>
-              ))}
-            </div>
-          </Card>
+            <Card>
+              <CardHead title="Notifications" subtitle="Choose what you want to hear about" />
+              <div className="flex flex-col gap-1 p-4">
+                {[
+                  ['Email notifications', 'Get updates via email', true],
+                  ['Deal updates', 'When a deal changes stage', true],
+                  ['Task reminders', 'Before tasks are due', true],
+                  ['Weekly digest', 'Summary every Monday', false],
+                ].map(([title, desc, enabled]) => (
+                  <label key={String(title)} className="flex cursor-pointer items-center gap-3 rounded-[9px] px-3 py-3 hover:bg-volt/[0.06]">
+                    <span className="min-w-0">
+                      <span className="block text-[12.5px] font-semibold">{title}</span>
+                      <span className="block text-[10.5px] text-muted">{desc}</span>
+                    </span>
+                    <input type="checkbox" className="checkbox ml-auto" defaultChecked={Boolean(enabled)} />
+                  </label>
+                ))}
+              </div>
+            </Card>
+          </div>
         </div>
       )}
 
