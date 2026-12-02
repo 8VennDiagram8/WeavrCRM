@@ -1,31 +1,26 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Mail, Pencil, Plus, Send, Trash2 } from 'lucide-react'
 import { useStore } from '../data/store'
+import { mailCategories } from '../lib/utils'
 import { useToast } from '../components/Toast'
 import { Avatar, Button, Card, CardHead, Empty, Field, Modal, Tag } from '../components/ui'
 import { CreateModal, type CreateKind } from '../components/CreateModal'
 import type { MailCategory } from '../types'
 
 type Filter = 'All' | 'Unread' | MailCategory
-const BASE_CATEGORIES: MailCategory[] = ['Inbox', 'Work', 'Personal', 'Updates']
 const CATEGORY_TONE: Record<string, string> = { Inbox: 'gray', Work: 'blue', Personal: 'green', Updates: 'amber' }
 
 export function Inbox() {
-  const { db, readMail, removeMail, setMailCategory } = useStore()
+  const { db, readMail, removeMail, setMailCategory, addMailCategory } = useStore()
   const { notify } = useToast()
   const [selected, setSelected] = useState(db.inbox[0]?.id ?? '')
   const [composing, setComposing] = useState<CreateKind | null>(null)
   const [filter, setFilter] = useState<Filter>('All')
-  const [customCategories, setCustomCategories] = useState<MailCategory[]>([])
   const [addCatOpen, setAddCatOpen] = useState(false)
   const [newCat, setNewCat] = useState('')
   const mail = db.inbox.find(m => m.id === selected) ?? db.inbox[0]
 
-  const categories = useMemo<MailCategory[]>(() => {
-    const used = Array.from(new Set(db.inbox.map(m => m.category).filter(c => c)))
-    const merged = Array.from(new Set([...BASE_CATEGORIES, ...used, ...customCategories.filter(c => c)]))
-    return merged.filter(c => c && c !== 'All' && c !== 'Unread')
-  }, [db.inbox, customCategories])
+  const categories = useMemo(() => mailCategories(db), [db])
 
   const filters: Filter[] = useMemo(() => ['All', 'Unread', ...categories], [categories])
 
@@ -40,7 +35,7 @@ export function Inbox() {
     const name = newCat.trim()
     if (!name) return
     if (categories.some(c => c.toLowerCase() === name.toLowerCase())) { notify('Category already exists', 'bad'); return }
-    setCustomCategories(prev => [...prev, name])
+    addMailCategory(name)
     setAddCatOpen(false)
     setNewCat('')
     notify('Category added', 'good')

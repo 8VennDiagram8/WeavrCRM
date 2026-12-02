@@ -228,6 +228,7 @@ export interface DBShape {
   leads: Lead[]
   tasks: Task[]
   inbox: Mail[]
+  mailCategories: MailCategory[]
   chatThreads: ChatThread[]
   appointments: Appointment[]
   notifications: AppNotification[]

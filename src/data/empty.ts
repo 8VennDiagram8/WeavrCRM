@@ -6,6 +6,7 @@ export const emptyDB = (): DBShape => ({
   leads: [],
   tasks: [],
   inbox: [],
+  mailCategories: [],
   chatThreads: [],
   appointments: [],
   notifications: [],

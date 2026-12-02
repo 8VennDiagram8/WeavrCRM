@@ -1,7 +1,8 @@
-import type { FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { Plus } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../data/store'
-import { CONTACT_STATUSES, PRIORITIES, todayISO } from '../lib/utils'
+import { CONTACT_STATUSES, PRIORITIES, todayISO, mailCategories } from '../lib/utils'
 import type { Appointment, ContactStatus, Mail, Priority } from '../types'
 import { useToast } from './Toast'
 import { LeadWizard } from './LeadWizard'
@@ -22,6 +23,18 @@ export function CreateModal({ kind, onClose }: { kind: CreateKind | null; onClos
   const store = useStore()
   const { notify } = useToast()
   const navigate = useNavigate()
+  const [addCatOpen, setAddCatOpen] = useState(false)
+  const [newCat, setNewCat] = useState('')
+
+  const addCategory = (e: FormEvent) => {
+    e.preventDefault()
+    const name = newCat.trim()
+    if (!name) return
+    store.addMailCategory(name)
+    setAddCatOpen(false)
+    setNewCat('')
+    notify('Category added', 'good')
+  }
 
   if (!kind) return null
   if (kind === 'deal') return <LeadWizard onClose={onClose} />
@@ -143,22 +156,40 @@ export function CreateModal({ kind, onClose }: { kind: CreateKind | null; onClos
       case 'compose': return <>
         <Field label="To"><input className="input" name="to" type="email" required /></Field>
         <Field label="Subject"><input className="input" name="subject" required placeholder="Subject" /></Field>
-        <Field label="Category"><select className="input" name="category"><option>Inbox</option><option>Work</option><option>Personal</option><option>Updates</option></select></Field>
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <span className="text-[11px] text-muted">Category:</span>
+          <select className="input" name="category" defaultValue="Inbox">
+            {mailCategories(store.db).map(c => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <Button size="sm" variant="ghost" onClick={() => setAddCatOpen(true)}><Plus size={13} /> Add category</Button>
+        </div>
         <Field label="Message"><textarea className="input" name="body" rows={5} required placeholder="Write your message..." /></Field>
       </>
     }
   }
 
   return (
-    <Modal
-      title={TITLES[kind]}
-      onClose={onClose}
-      footer={<>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button variant="accent" type="submit" form="create-form">{kind === 'compose' ? 'Send message' : 'Create'}</Button>
-      </>}
-    >
-      <form id="create-form" onSubmit={submit}>{fields()}</form>
-    </Modal>
+    <>
+      <Modal
+        title={TITLES[kind]}
+        onClose={onClose}
+        footer={<>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="accent" type="submit" form="create-form">{kind === 'compose' ? 'Send message' : 'Create'}</Button>
+        </>}
+      >
+        <form id="create-form" onSubmit={submit}>{fields()}</form>
+      </Modal>
+      {addCatOpen && (
+        <Modal title="Add category" onClose={() => setAddCatOpen(false)} footer={<>
+          <Button onClick={() => setAddCatOpen(false)}>Cancel</Button>
+          <Button variant="accent" type="submit" form="add-cat-form">Add category</Button>
+        </>}>
+          <form id="add-cat-form" onSubmit={addCategory}>
+            <Field label="Category name"><input className="input" autoFocus value={newCat} onChange={e => setNewCat(e.target.value)} /></Field>
+          </form>
+        </Modal>
+      )}
+    </>
   )
 }

@@ -1,4 +1,4 @@
-import type { ContactStatus, Priority, Stage } from '../types'
+import type { ContactStatus, Mail, MailCategory, Priority, Stage } from '../types'
 
 export const uid = () => Math.random().toString(36).slice(2, 10)
 export const money = (n: number) => '$' + Math.round(n).toLocaleString('en-US')
@@ -41,6 +41,14 @@ export const PROCESS_JOBS = [
 export const STAGES: Stage[] = ['New', 'Qualified', 'Proposal', 'Won']
 export const PRIORITIES: Priority[] = ['high', 'medium', 'low']
 export const CONTACT_STATUSES: ContactStatus[] = ['Customer', 'Lead', 'Prospect']
+
+export const MAIL_BASE_CATEGORIES: MailCategory[] = ['Inbox', 'Work', 'Personal', 'Updates']
+
+export function mailCategories(db: { inbox: Mail[]; mailCategories: MailCategory[] }): MailCategory[] {
+  const used = Array.from(new Set(db.inbox.map(m => m.category).filter(c => c)))
+  const merged = Array.from(new Set([...MAIL_BASE_CATEGORIES, ...used, ...db.mailCategories.filter(c => c)]))
+  return merged.filter(c => c && c !== 'All' && c !== 'Unread')
+}
 
 export const NAV = [
   { group: '', items: [

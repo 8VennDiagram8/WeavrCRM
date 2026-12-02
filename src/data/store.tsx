@@ -87,6 +87,8 @@ interface StoreValue {
   addBudget: (input: Omit<Budget, 'id'>) => void
   removeBudget: (id: ID) => void
   addMail: (input: Omit<Mail, 'id'>) => void
+  addMailCategory: (category: string) => void
+  removeMailCategory: (category: string) => void
   addThread: (name: string) => ID
   removeThread: (id: ID) => void
   addMember: (input: Omit<Member, 'id'>) => void
@@ -263,6 +265,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const row: Mail = { id: uid(), ...input }
     setDb({ ...db, inbox: [row, ...db.inbox] })
     push('inbox_messages', { id: row.id, sender: row.from, subject: row.subject, preview: row.preview, body: row.body, time: row.time, unread: row.unread, category: row.category })
+  }
+
+  const addMailCategory = (category: string) => {
+    const name = category.trim()
+    if (!name) return
+    if (db.mailCategories.some(c => c.toLowerCase() === name.toLowerCase())) return
+    setDb({ ...db, mailCategories: [...db.mailCategories, name] })
+  }
+
+  const removeMailCategory = (category: string) => {
+    setDb({ ...db, mailCategories: db.mailCategories.filter(c => c !== category) })
   }
 
   const addThread = (name: string) => {
@@ -455,7 +468,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addContact, removeContact, addTask, toggleTask, removeTask,
     addLead, moveLead, removeLead, addAppointment, removeAppointment,
     readMail, removeMail, setMailCategory, sendMessage, clearNotifications, advanceCourse,
-    addBudget, removeBudget, addMail, addThread, removeThread,
+    addBudget, removeBudget, addMail, addMailCategory, removeMailCategory, addThread, removeThread,
     addMember, removeMember, addFeedback, updateFeedbackStatus, removeFeedback,
     setNavVisibility, startProcess, stopProcess,
     addVendor, removeVendor, addService, removeService,
