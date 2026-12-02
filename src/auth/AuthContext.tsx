@@ -36,7 +36,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (active) {
         setSession(next)
         setLoading(false)
-        if (_event === 'SIGNED_IN') setJustSignedIn(true)
         if (_event === 'SIGNED_OUT') setJustSignedIn(false)
       }
     })
@@ -47,6 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase) throw new Error('Authentication requires Supabase configuration.')
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw new Error(error.message)
+    setJustSignedIn(true)
   }
 
   const signUp = async (email: string, password: string) => {
@@ -60,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase) return
     const { error } = await supabase.auth.signOut()
     if (error) throw new Error(error.message)
+    setJustSignedIn(false)
   }
 
   const value: AuthValue = {
