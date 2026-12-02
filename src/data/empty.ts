@@ -13,4 +13,6 @@ export const emptyDB = (): DBShape => ({
   budgets: [],
   members: [],
   feedback: [],
+  navVisibility: {},
+  processLogs: [],
 })

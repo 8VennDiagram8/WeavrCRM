@@ -32,6 +32,12 @@ export function avatarGradient(name: string) {
   return `linear-gradient(135deg, ${a}, ${b})`
 }
 
+export const PROCESS_JOBS = [
+  'Mats & Linens', 'Tires & Wheels', 'Door Jambs', 'Pre-vac', 'Blowout',
+  'Shampoo', 'Vacuum', 'Wipedown', 'Glass & Touchups', 'Full Wash & Coat',
+  'Drying & Touchups', 'Cleanup & Payment',
+] as const
+
 export const STAGES: Stage[] = ['New', 'Qualified', 'Proposal', 'Won']
 export const PRIORITIES: Priority[] = ['high', 'medium', 'low']
 export const CONTACT_STATUSES: ContactStatus[] = ['Customer', 'Lead', 'Prospect']

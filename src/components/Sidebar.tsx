@@ -56,7 +56,10 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
       </div>
 
       <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-3.5" aria-label="Main navigation">
-        {NAV.map((group, gi) => (
+        {NAV.map((group, gi) => {
+          const items = group.items.filter(item => db.navVisibility[item.id] !== false)
+          if (!items.length) return null
+          return (
           <div key={gi} className="mb-4">
             {group.group && (
               <div className="mb-2 flex items-center gap-2 px-3 text-[10px] font-bold uppercase tracking-[1.3px] text-muted2">
@@ -64,7 +67,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
               </div>
             )}
             <div className="space-y-0.5">
-              {group.items.map(item => {
+              {items.map(item => {
                 const Icon = ICONS[item.icon]
                 const active = route === item.id
                 const badge = badges[item.id] || 0
@@ -92,7 +95,8 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
               })}
             </div>
           </div>
-        ))}
+          );
+        })}
       </nav>
 
       <div className="flex-none border-t border-line p-3">

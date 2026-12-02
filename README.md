@@ -82,6 +82,8 @@ git push -u origin main
 - Sidebar: Home, Inbox, **Internal Ops** (Dashboard, Tasks, Team Chat, Training), **Field Ops** (Contacts, Leads, Appointments), **Admin** (Reports, Budgets, Settings), **Founder** (Dashboard, All Users, User Feedback)
 - 12 responsive views with charts, tables, calendar, chat, kanban pipeline, and modals
 - Add/delete contacts, tasks, deals, appointments, workspace members, and feedback; toggle tasks; drag deals between stages; update feedback status; read/delete mail; send chat messages
+- Inbox buckets (Inbox, Work, Personal, Updates) with filters and recategorizing
+- Settings split into **Preferences** and **Operations** (sidebar tab visibility toggles + detailing process timers); Reports has an **Overview** and **Process** analytics tab
 - Supabase Auth sign in/sign up with protected routes, session restore, and sign out
 - Global search (`⌘/Ctrl + K`), notifications, Quick Add, light/dark theme
 - Shared data layer (`src/data/store.tsx`) with optimistic updates, Supabase sync, and localStorage fallback

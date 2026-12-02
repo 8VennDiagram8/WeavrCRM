@@ -115,6 +115,15 @@ create table if not exists public.email_verifications (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.process_logs (
+  id text primary key,
+  job text not null,
+  started_at timestamptz not null,
+  ended_at timestamptz,
+  duration_ms numeric,
+  created_at timestamptz not null default now()
+);
+
 -- Row Level Security — only signed-in users can read or write workspace data.
 -- This is a single shared workspace. For multi-tenant use, add a user_id column
 -- to each table and scope policies with using (user_id = auth.uid()).
@@ -125,7 +134,7 @@ begin
   foreach t in array array[
     'contacts', 'leads', 'tasks', 'inbox_messages', 'chat_threads',
     'appointments', 'notifications', 'training_courses', 'budgets',
-    'workspace_members', 'user_feedback'
+    'workspace_members', 'user_feedback', 'process_logs'
   ] loop
     execute format('alter table public.%I enable row level security', t);
     execute format(

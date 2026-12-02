@@ -115,6 +115,14 @@ export interface Feedback {
   createdAt: string
 }
 
+export interface ProcessLog {
+  id: ID
+  job: string
+  startedAt: string
+  endedAt: string | null
+  durationMs: number | null
+}
+
 export interface DBShape {
   contacts: Contact[]
   leads: Lead[]
@@ -127,4 +135,6 @@ export interface DBShape {
   budgets: Budget[]
   members: Member[]
   feedback: Feedback[]
+  navVisibility: Record<string, boolean>
+  processLogs: ProcessLog[]
 }

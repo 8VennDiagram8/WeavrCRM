@@ -4,7 +4,7 @@ import { emptyDB } from './empty'
 import { supabase } from '../lib/supabase'
 import { uid } from '../lib/utils'
 import type {
-  Appointment, Budget, Contact, DBShape, Feedback, FeedbackStatus, ID, Lead, Mail, MailCategory, Member, Stage, Task,
+  Appointment, Budget, Contact, DBShape, Feedback, FeedbackStatus, ID, Lead, Mail, MailCategory, Member, ProcessLog, Stage, Task,
 } from '../types'
 import type { ChatThread } from '../types'
 
@@ -33,6 +33,7 @@ const loaders: Loader[] = [
   { key: 'budgets', table: 'budgets', map: r => ({ id: r.id, name: r.name, spent: Number(r.spent), total: Number(r.total) }) },
   { key: 'members', table: 'workspace_members', map: r => ({ id: r.id, name: r.name, email: r.email, role: r.role, active: r.active }) },
   { key: 'feedback', table: 'user_feedback', map: r => ({ id: r.id, author: r.author, type: r.type, message: r.message, status: r.status, createdAt: r.created_at }) },
+  { key: 'processLogs', table: 'process_logs', map: r => ({ id: r.id, job: r.job, startedAt: r.started_at, endedAt: r.ended_at, durationMs: r.duration_ms == null ? null : Number(r.duration_ms) }) },
 ]
 
 function push(table: string, row: Row) {
@@ -79,6 +80,9 @@ interface StoreValue {
   addFeedback: (input: Omit<Feedback, 'id'>) => void
   updateFeedbackStatus: (id: ID, status: FeedbackStatus) => void
   removeFeedback: (id: ID) => void
+  setNavVisibility: (visibility: Record<string, boolean>) => void
+  startProcess: (job: string) => void
+  stopProcess: (job: string) => void
 }
 
 const StoreContext = createContext<StoreValue | null>(null)
@@ -262,6 +266,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     drop('user_feedback', id)
   }
 
+  const setNavVisibility = (visibility: Record<string, boolean>) => {
+    setDb({ ...db, navVisibility: visibility })
+  }
+
+  const startProcess = (job: string) => {
+    const row: ProcessLog = { id: uid(), job, startedAt: new Date().toISOString(), endedAt: null, durationMs: null }
+    setDb({ ...db, processLogs: [...db.processLogs, row] })
+    push('process_logs', { id: row.id, job: row.job, started_at: row.startedAt, ended_at: null, duration_ms: null })
+  }
+
+  const stopProcess = (job: string) => {
+    const now = new Date()
+    const next = db.processLogs.map(log => {
+      if (log.job !== job || log.endedAt) return log
+      const durationMs = now.getTime() - new Date(log.startedAt).getTime()
+      return { ...log, endedAt: now.toISOString(), durationMs }
+    })
+    setDb({ ...db, processLogs: next })
+    const updated = next.find(log => log.job === job && log.endedAt)
+    if (updated) push('process_logs', { id: updated.id, job: updated.job, started_at: updated.startedAt, ended_at: updated.endedAt, duration_ms: updated.durationMs })
+  }
+
   const value: StoreValue = {
     db, loading, source: authenticated ? 'supabase' : 'local',
     addContact, removeContact, addTask, toggleTask, removeTask,
@@ -269,6 +295,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     readMail, removeMail, setMailCategory, sendMessage, clearNotifications, advanceCourse,
     addBudget, removeBudget, addMail, addThread, removeThread,
     addMember, removeMember, addFeedback, updateFeedbackStatus, removeFeedback,
+    setNavVisibility, startProcess, stopProcess,
   }
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
