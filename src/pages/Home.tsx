@@ -1,4 +1,4 @@
-import { CalendarDays, Check, DollarSign, Mail, Phone, Plus, Sparkles, Target, Users } from 'lucide-react'
+import { CalendarDays, Check, DollarSign, Mail, Phone, Plus, Target, Users } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { PipelineBars } from '../components/PipelineBars'
 import { Avatar, Button, Card, CardHead, Empty, StatCard, Tag, statusTone } from '../components/ui'
@@ -17,7 +17,6 @@ export function Home() {
       <section className="relative flex flex-wrap items-center gap-6 overflow-hidden rounded-[14px] border border-line-strong bg-panel px-6 py-6" style={{ backgroundImage: 'linear-gradient(105deg, rgba(198,255,0,.10), rgba(198,255,0,.02) 42%, transparent 70%)' }}>
         <div className="grid-fade pointer-events-none absolute -right-16 -top-24 h-80 w-80 rounded-full opacity-60" />
         <div className="relative min-w-[240px] flex-1">
-          <Tag className="mb-2.5"><Sparkles size={12} /> Today</Tag>
           <h2 className="text-[21px] font-bold tracking-tight">Welcome to your workspace.</h2>
           <p className="mt-1.5 max-w-[520px] text-[12.5px] text-muted">
             You have <b className="text-volt">{openTasks} {openTasks === 1 ? 'task' : 'tasks'}</b> pending and <b className="text-volt">{unread} unread {unread === 1 ? 'message' : 'messages'}</b>. Add records to build your workspace overview.

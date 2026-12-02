@@ -25,7 +25,7 @@ export function Topbar({ onMenu, theme, onToggleTheme }: { onMenu: () => void; t
   const navigate = useNavigate()
   const { db, clearNotifications } = useStore()
   const { notify } = useToast()
-  const { mode, email } = useAuth()
+  const { email } = useAuth()
   const logout = useLogout()
   const [quickOpen, setQuickOpen] = useState(false)
   const [userOpen, setUserOpen] = useState(false)
@@ -162,7 +162,6 @@ export function Topbar({ onMenu, theme, onToggleTheme }: { onMenu: () => void; t
                 <div className="border-b border-line px-2 pb-3 pt-2">
                   <div className="text-[11px] text-muted">Signed in as</div>
                   <div className="truncate text-[12.5px] font-semibold">{email ?? 'Local workspace'}</div>
-                  <div className="mt-0.5 text-[10px] text-muted2">{mode === 'supabase' ? 'Supabase account' : 'Local storage mode'}</div>
                 </div>
                 <button
                   className="mt-1 flex w-full items-center gap-2.5 rounded-[9px] px-2 py-2 text-left text-[12.5px] text-ink2 hover:bg-volt/[0.08]"
