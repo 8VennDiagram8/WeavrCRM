@@ -2,7 +2,7 @@ import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../data/store'
 import { CONTACT_STATUSES, PRIORITIES, STAGES, todayISO } from '../lib/utils'
-import type { ContactStatus, Priority, Stage } from '../types'
+import type { ContactStatus, Mail, Priority, Stage } from '../types'
 import { useToast } from './Toast'
 import { Button, Field, Modal } from './ui'
 
@@ -74,7 +74,7 @@ export function CreateModal({ kind, onClose }: { kind: CreateKind | null; onClos
         const body = str('body')
         store.addMail({
           from: 'You', subject: str('subject'), preview: body.slice(0, 90),
-          body, time: 'Just now', unread: false,
+          body, time: 'Just now', unread: false, category: str('category') as Mail['category'],
         })
         notify('Message sent', 'good')
         navigate('/inbox')
@@ -127,6 +127,7 @@ export function CreateModal({ kind, onClose }: { kind: CreateKind | null; onClos
       case 'compose': return <>
         <Field label="To"><input className="input" name="to" type="email" required /></Field>
         <Field label="Subject"><input className="input" name="subject" required placeholder="Subject" /></Field>
+        <Field label="Category"><select className="input" name="category"><option>Inbox</option><option>Work</option><option>Personal</option><option>Updates</option></select></Field>
         <Field label="Message"><textarea className="input" name="body" rows={5} required placeholder="Write your message..." /></Field>
       </>
     }

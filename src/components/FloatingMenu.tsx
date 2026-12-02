@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Bot, ChevronUp, LayoutList, Lightbulb, MessageSquare, Plus, Send, Sparkles, Trash2, X } from 'lucide-react'
+import { Bot, ChevronUp, LayoutList, Lightbulb, Mail, MessageSquare, Plus, Send, Sparkles, Trash2, X } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { useStore } from '../data/store'
 import { askGemini } from '../lib/gemini'
 import { money } from '../lib/utils'
-import { Button } from './ui'
+import { Avatar, Button } from './ui'
 
-type Mode = 'chat' | 'webby' | 'tasks' | null
+type Mode = 'chat' | 'webby' | 'tasks' | 'inbox' | null
 type ChatMsg = { role: 'user' | 'assistant'; content: string }
 
 const WEBBY_SYSTEM = `You are Webby, a cheerful, uplifting and supportive AI assistant shaped like a cute spider. You help the user manage their CRM (contacts, leads, appointments, tasks). Keep responses warm, encouraging and concise. Add a light touch of spider charm occasionally (for example "spinning a web of insights for you"). Never be negative or discouraging. Address the user kindly and end with a small encouraging note.`
 
 export function FloatingMenu() {
   const { pathname } = useLocation()
-  const { db, sendMessage, toggleTask, addTask, removeTask } = useStore()
+  const { db, sendMessage, toggleTask, addTask, removeTask, readMail } = useStore()
   const [menuOpen, setMenuOpen] = useState(false)
   const [mode, setMode] = useState<Mode>(null)
   const [chatActive, setChatActive] = useState(db.chatThreads[0]?.id ?? '')
@@ -176,6 +176,35 @@ export function FloatingMenu() {
         </div>
       )}
 
+      {mode === 'inbox' && (
+        <div className="card fixed bottom-24 right-6 z-[60] flex h-[460px] w-[min(360px,calc(100vw-32px))] flex-col overflow-hidden shadow-2xl">
+          <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+            <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-volt/10 text-volt"><Mail size={16} /></span>
+            <div>
+              <div className="text-[13px] font-semibold">Inbox</div>
+              <div className="text-[10.5px] text-muted">{db.inbox.filter(m => m.unread).length} unread</div>
+            </div>
+            <Button size="icon" className="ml-auto" onClick={() => setMode(null)} aria-label="Close inbox"><X size={15} /></Button>
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            {db.inbox.length ? db.inbox.slice(0, 12).map(m => (
+              <button key={m.id} onClick={() => readMail(m.id)} className="flex w-full gap-2.5 border-b border-line px-4 py-2.5 text-left last:border-0 hover:bg-volt/[0.06]">
+                <Avatar name={m.from} size={28} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-[12px] font-semibold">
+                    <span className="truncate">{m.from}</span>
+                    {m.unread && <span className="h-1.5 w-1.5 flex-none rounded-full bg-volt" />}
+                    <span className="ml-auto flex-none text-[9px] font-normal text-muted2">{m.time}</span>
+                  </div>
+                  <div className="mt-0.5 truncate text-[11px] text-ink2">{m.subject}</div>
+                  <div className="mt-1 truncate text-[10px] text-muted">{m.category}</div>
+                </div>
+              </button>
+            )) : <div className="px-4 py-8 text-center text-[11px] text-muted">No messages yet.</div>}
+          </div>
+        </div>
+      )}
+
       {mode === 'tasks' && (
         <div className="card fixed bottom-24 right-6 z-[60] flex max-h-[460px] w-[min(360px,calc(100vw-32px))] flex-col overflow-hidden shadow-2xl">
           <div className="flex items-center gap-3 border-b border-line px-4 py-3">
@@ -208,6 +237,9 @@ export function FloatingMenu() {
       <div className="fixed bottom-6 right-6 z-[60] flex flex-col items-end gap-2">
         {menuOpen && (
           <div className="mb-2 flex flex-col items-end gap-2">
+            <button onClick={() => openMode('inbox')} className="flex items-center gap-2 rounded-full border border-line bg-panel px-4 py-2 text-[12.5px] font-semibold text-ink2 shadow-lg transition-colors hover:border-line-strong hover:text-volt">
+              <Mail size={16} /> Inbox
+            </button>
             <button onClick={() => openMode('chat')} className="flex items-center gap-2 rounded-full border border-line bg-panel px-4 py-2 text-[12.5px] font-semibold text-ink2 shadow-lg transition-colors hover:border-line-strong hover:text-volt">
               <MessageSquare size={16} /> Team Chat
             </button>

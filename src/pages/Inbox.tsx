@@ -2,15 +2,25 @@ import { useState } from 'react'
 import { Mail, Pencil, Send, Trash2 } from 'lucide-react'
 import { useStore } from '../data/store'
 import { useToast } from '../components/Toast'
-import { Avatar, Button, Card, CardHead, Empty } from '../components/ui'
+import { Avatar, Button, Card, CardHead, Empty, Tag } from '../components/ui'
 import { CreateModal, type CreateKind } from '../components/CreateModal'
+import type { MailCategory } from '../types'
+
+type Filter = 'All' | 'Unread' | MailCategory
+const FILTERS: Filter[] = ['All', 'Unread', 'Inbox', 'Work', 'Personal', 'Updates']
+const CATEGORY_TONE: Record<MailCategory, string> = { Inbox: 'gray', Work: 'blue', Personal: 'green', Updates: 'amber' }
 
 export function Inbox() {
-  const { db, readMail, removeMail } = useStore()
+  const { db, readMail, removeMail, setMailCategory } = useStore()
   const { notify } = useToast()
   const [selected, setSelected] = useState(db.inbox[0]?.id ?? '')
   const [composing, setComposing] = useState<CreateKind | null>(null)
+  const [filter, setFilter] = useState<Filter>('All')
   const mail = db.inbox.find(m => m.id === selected) ?? db.inbox[0]
+
+  const visible = db.inbox.filter(m =>
+    filter === 'All' ? true : filter === 'Unread' ? m.unread : m.category === filter,
+  )
 
   const open = (id: string) => { setSelected(id); readMail(id) }
 
@@ -22,8 +32,22 @@ export function Inbox() {
           subtitle={`${db.inbox.filter(m => m.unread).length} unread messages`}
           right={<Button size="icon" onClick={() => setComposing('compose')} aria-label="Compose"><Pencil size={15} /></Button>}
         />
-        <div className="max-h-[640px] overflow-y-auto">
-          {db.inbox.length ? db.inbox.map(m => (
+        <div className="flex flex-wrap gap-1.5 border-b border-line px-3 py-2.5">
+          {FILTERS.map(f => (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${filter === f ? 'bg-volt/15 text-volt-hi' : 'bg-panel3 text-muted hover:text-ink'}`}
+            >
+              {f}
+              <span className="ml-1.5 text-[10px] opacity-70">
+                {f === 'All' ? db.inbox.length : f === 'Unread' ? db.inbox.filter(m => m.unread).length : db.inbox.filter(m => m.category === f).length}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="max-h-[600px] overflow-y-auto">
+          {visible.length ? visible.map(m => (
             <button
               key={m.id}
               onClick={() => open(m.id)}
@@ -37,10 +61,13 @@ export function Inbox() {
                   <span className="ml-auto flex-none text-[10px] font-normal text-muted2">{m.time}</span>
                 </div>
                 <div className="mt-0.5 truncate text-xs text-ink2">{m.subject}</div>
-                <div className="mt-0.5 truncate text-[11px] text-muted">{m.preview}</div>
+                <div className="mt-1 flex items-center gap-2">
+                  <Tag tone={CATEGORY_TONE[m.category] || 'gray'}>{m.category}</Tag>
+                  <span className="truncate text-[11px] text-muted">{m.preview}</span>
+                </div>
               </div>
             </button>
-          )) : <Empty>Your inbox is empty.</Empty>}
+          )) : <Empty>{filter === 'All' ? 'Your inbox is empty.' : `No messages in “${filter}”.`}</Empty>}
         </div>
       </Card>
 
@@ -59,7 +86,21 @@ export function Inbox() {
               </div>
             </div>
             <h3 className="mt-5 text-[18px] font-bold">{mail.subject}</h3>
-            <div className="mt-1 text-[11.5px] text-muted">{mail.time} · Received</div>
+            <div className="mt-1 flex items-center gap-2 text-[11.5px] text-muted">
+              <span>{mail.time} · Received</span>
+              <Tag tone={CATEGORY_TONE[mail.category] || 'gray'}>{mail.category}</Tag>
+            </div>
+            <div className="mt-4 flex items-center gap-2">
+              <span className="text-[11px] text-muted">Move to bucket:</span>
+              <select
+                className="input h-8 w-auto py-0 text-[11px]"
+                value={mail.category}
+                onChange={e => { setMailCategory(mail.id, e.target.value as MailCategory); notify('Category updated', 'good') }}
+                aria-label="Move to bucket"
+              >
+                {(['Inbox', 'Work', 'Personal', 'Updates'] as MailCategory[]).map(c => <option key={c}>{c}</option>)}
+              </select>
+            </div>
             <div className="mt-6 whitespace-pre-line text-[13px] leading-[1.8] text-ink2">{mail.body}</div>
             <div className="mt-7">
               <Button variant="accent" size="sm" onClick={() => setComposing('compose')}><Send size={14} /> Send reply</Button>

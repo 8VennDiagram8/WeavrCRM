@@ -4,7 +4,7 @@ import { emptyDB } from './empty'
 import { supabase } from '../lib/supabase'
 import { uid } from '../lib/utils'
 import type {
-  Appointment, Budget, Contact, DBShape, Feedback, FeedbackStatus, ID, Lead, Mail, Member, Stage, Task,
+  Appointment, Budget, Contact, DBShape, Feedback, FeedbackStatus, ID, Lead, Mail, MailCategory, Member, Stage, Task,
 } from '../types'
 import type { ChatThread } from '../types'
 
@@ -25,7 +25,7 @@ const loaders: Loader[] = [
   { key: 'contacts', table: 'contacts', map: r => ({ id: r.id, name: r.name, company: r.company, email: r.email, phone: r.phone, status: r.status, tag: r.tag }) },
   { key: 'leads', table: 'leads', map: r => ({ id: r.id, name: r.name, company: r.company, value: Number(r.value), stage: r.stage, owner: r.owner }) },
   { key: 'tasks', table: 'tasks', map: r => ({ id: r.id, title: r.title, priority: r.priority, due: r.due, done: r.done, assignee: r.assignee }) },
-  { key: 'inbox', table: 'inbox_messages', map: r => ({ id: r.id, from: r.sender, subject: r.subject, preview: r.preview, body: r.body, time: r.time, unread: r.unread }) },
+  { key: 'inbox', table: 'inbox_messages', map: r => ({ id: r.id, from: r.sender, subject: r.subject, preview: r.preview, body: r.body, time: r.time, unread: r.unread, category: r.category || 'Inbox' }) },
   { key: 'chatThreads', table: 'chat_threads', map: r => ({ id: r.id, name: r.name, status: r.status, messages: r.messages ?? [] }) },
   { key: 'appointments', table: 'appointments', map: r => ({ id: r.id, title: r.title, withPerson: r.with_person, date: r.date, time: r.time, type: r.type, color: r.color }) },
   { key: 'notifications', table: 'notifications', map: r => ({ id: r.id, text: r.text, time: r.time, icon: r.icon }) },
@@ -65,6 +65,7 @@ interface StoreValue {
   removeAppointment: (id: ID) => void
   readMail: (id: ID) => void
   removeMail: (id: ID) => void
+  setMailCategory: (id: ID, category: MailCategory) => void
   sendMessage: (threadId: ID, text: string) => void
   clearNotifications: () => void
   advanceCourse: (id: ID) => void
@@ -171,11 +172,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const next = db.inbox.map((m: Mail) => m.id === id ? { ...m, unread: false } : m)
     setDb({ ...db, inbox: next })
     const updated = next.find(m => m.id === id)
-    if (updated) push('inbox_messages', { id: updated.id, sender: updated.from, subject: updated.subject, preview: updated.preview, body: updated.body, time: updated.time, unread: false })
+    if (updated) push('inbox_messages', { id: updated.id, sender: updated.from, subject: updated.subject, preview: updated.preview, body: updated.body, time: updated.time, unread: false, category: updated.category })
   }
   const removeMail = (id: ID) => {
     setDb({ ...db, inbox: db.inbox.filter(m => m.id !== id) })
     drop('inbox_messages', id)
+  }
+  const setMailCategory = (id: ID, category: MailCategory) => {
+    const next = db.inbox.map(m => m.id === id ? { ...m, category } : m)
+    setDb({ ...db, inbox: next })
+    const updated = next.find(m => m.id === id)
+    if (updated) push('inbox_messages', { id: updated.id, sender: updated.from, subject: updated.subject, preview: updated.preview, body: updated.body, time: updated.time, unread: updated.unread, category })
   }
 
   const sendMessage = (threadId: ID, text: string) => {
@@ -214,7 +221,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const addMail = (input: Omit<Mail, 'id'>) => {
     const row: Mail = { id: uid(), ...input }
     setDb({ ...db, inbox: [row, ...db.inbox] })
-    push('inbox_messages', { id: row.id, sender: row.from, subject: row.subject, preview: row.preview, body: row.body, time: row.time, unread: row.unread })
+    push('inbox_messages', { id: row.id, sender: row.from, subject: row.subject, preview: row.preview, body: row.body, time: row.time, unread: row.unread, category: row.category })
   }
 
   const addThread = (name: string) => {
@@ -259,7 +266,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     db, loading, source: authenticated ? 'supabase' : 'local',
     addContact, removeContact, addTask, toggleTask, removeTask,
     addLead, moveLead, removeLead, addAppointment, removeAppointment,
-    readMail, removeMail, sendMessage, clearNotifications, advanceCourse,
+    readMail, removeMail, setMailCategory, sendMessage, clearNotifications, advanceCourse,
     addBudget, removeBudget, addMail, addThread, removeThread,
     addMember, removeMember, addFeedback, updateFeedbackStatus, removeFeedback,
   }

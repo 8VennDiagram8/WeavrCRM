@@ -34,6 +34,8 @@ export interface Task {
   assignee: string
 }
 
+export type MailCategory = 'Inbox' | 'Work' | 'Personal' | 'Updates'
+
 export interface Mail {
   id: ID
   from: string
@@ -42,6 +44,7 @@ export interface Mail {
   body: string
   time: string
   unread: boolean
+  category: MailCategory
 }
 
 export interface ChatMessage {

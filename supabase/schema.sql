@@ -40,6 +40,7 @@ create table if not exists public.inbox_messages (
   body text default '',
   time text default '',
   unread boolean not null default true,
+  category text default 'Inbox',
   created_at timestamptz not null default now()
 );
 
