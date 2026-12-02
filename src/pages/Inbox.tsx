@@ -112,18 +112,6 @@ export function Inbox() {
               <span>{mail.time} · Received</span>
               <Tag tone={CATEGORY_TONE[mail.category] || 'gray'}>{mail.category}</Tag>
             </div>
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="text-[11px] text-muted">Move to bucket:</span>
-              <select
-                className="input h-8 w-auto py-0 text-[11px]"
-                value={mail.category}
-                onChange={e => { setMailCategory(mail.id, e.target.value); notify('Category updated', 'good') }}
-                aria-label="Move to bucket"
-              >
-                {categories.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
-              <Button size="sm" variant="ghost" onClick={() => setAddCatOpen(true)}><Plus size={13} /> Add category</Button>
-            </div>
             <div className="mt-6 whitespace-pre-line text-[13px] leading-[1.8] text-ink2">{mail.body}</div>
             <div className="mt-7">
               <Button variant="accent" size="sm" onClick={() => setComposing('compose')}><Send size={14} /> Send reply</Button>
@@ -132,6 +120,21 @@ export function Inbox() {
         ) : (
           <div className="grid h-full min-h-[300px] place-items-center text-muted"><div className="flex flex-col items-center gap-3"><Mail size={30} /><span className="text-xs">Select a message to read.</span></div></div>
         )}
+        <div className="border-t border-line p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] text-muted">Move to bucket:</span>
+            <select
+              className="input h-8 w-auto py-0 text-[11px]"
+              value={mail?.category ?? ''}
+              onChange={e => { if (mail) { setMailCategory(mail.id, e.target.value); notify('Category updated', 'good') } }}
+              disabled={!mail}
+              aria-label="Move to bucket"
+            >
+              {categories.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <Button size="sm" variant="ghost" onClick={() => setAddCatOpen(true)}><Plus size={13} /> Add category</Button>
+          </div>
+        </div>
       </Card>
       {addCatOpen && (
         <Modal title="Add category" onClose={() => setAddCatOpen(false)} footer={<>
