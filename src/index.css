@@ -191,6 +191,9 @@ a { color: inherit; text-decoration: none; }
 .animate-rise { animation: rise .45s cubic-bezier(.22,1,.36,1) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
+.slide-in { animation: slideIn .38s cubic-bezier(.22,1,.36,1) both; }
+@keyframes slideIn { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+
 .metallic-text {
   background: linear-gradient(120deg, var(--accent-hi), var(--accent-lo));
   -webkit-background-clip: text;

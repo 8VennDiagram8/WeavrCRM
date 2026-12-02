@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './auth/AuthContext'
 import { BrandMark, Sidebar } from './components/Sidebar'
 import { FloatingMenu } from './components/FloatingMenu'
+import { LoginPromo } from './components/LoginPromo'
 import { Topbar } from './components/Topbar'
 import { Home } from './pages/Home'
 import { Inbox } from './pages/Inbox'
@@ -33,7 +34,7 @@ const PAGES: Record<string, () => ReactNode> = {
 export default function App() {
   const { pathname } = useLocation()
   const route = pathname.replace('/', '') || 'home'
-  const { mode, session, loading: authLoading } = useAuth()
+  const { mode, session, loading: authLoading, justSignedIn, dismissWelcome } = useAuth()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     localStorage.getItem('weavrcrm_theme') === 'light' ? 'light' : 'dark',
@@ -80,6 +81,7 @@ export default function App() {
           {route === 'settings' ? <Settings theme={theme} onToggleTheme={toggleTheme} /> : <Page />}
         </main>
       </div>
+      {justSignedIn && <LoginPromo onClose={dismissWelcome} />}
       {route !== 'chat' && <FloatingMenu />}
     </div>
   )
