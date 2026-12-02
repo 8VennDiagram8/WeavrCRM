@@ -1,10 +1,13 @@
 import { useState } from 'react'
-import { Award, ChartNoAxesColumnIncreasing, Clock, DollarSign, Download, Target, TrendingUp } from 'lucide-react'
+import { Award, ChartNoAxesColumnIncreasing, Clock, DollarSign, Download, FileDown, Target, TrendingUp, Wallet } from 'lucide-react'
 import { PipelineBars } from '../components/PipelineBars'
 import { useToast } from '../components/Toast'
-import { Avatar, Button, Card, CardHead, Empty, PageHead, StatCard, Tag } from '../components/ui'
+import { Avatar, Button, Card, CardHead, Empty, PageHead, Progress, StatCard, Tag } from '../components/ui'
 import { useStore } from '../data/store'
 import { cx, downloadCSV, money, PROCESS_JOBS, STAGES } from '../lib/utils'
+import { downloadReportPDF } from '../lib/pdf'
+
+type Tab = 'overview' | 'process' | 'financial'
 
 const formatDuration = (ms: number) => {
   const total = Math.round(ms / 1000)
@@ -17,7 +20,7 @@ const formatDuration = (ms: number) => {
 export function Reports() {
   const { db } = useStore()
   const { notify } = useToast()
-  const [tab, setTab] = useState<'overview' | 'process'>('overview')
+  const [tab, setTab] = useState<Tab>('overview')
   const pipeline = db.leads.reduce((s, l) => s + l.value, 0)
   const won = db.leads.filter(l => l.stage === 'Won')
   const wonValue = won.reduce((s, l) => s + l.value, 0)
@@ -38,48 +41,97 @@ export function Reports() {
   const stats = PROCESS_JOBS.map(job => {
     const logs = completed.filter(l => l.job === job)
     const total = logs.reduce((s, l) => s + (l.durationMs || 0), 0)
-    return {
-      job,
-      count: logs.length,
-      total,
-      average: logs.length ? Math.round(total / logs.length) : 0,
-      last: logs.length ? new Date(logs[logs.length - 1].startedAt) : null,
-    }
+    return { job, count: logs.length, total, average: logs.length ? Math.round(total / logs.length) : 0, last: logs.length ? new Date(logs[logs.length - 1].startedAt) : null }
   })
   const maxTotal = Math.max(...stats.map(s => s.total), 1)
   const grandTotal = stats.reduce((s, x) => s + x.total, 0)
+
+  const budgetTotal = db.budgets.reduce((s, b) => s + b.total, 0)
+  const budgetSpent = db.budgets.reduce((s, b) => s + b.spent, 0)
+  const quotesValue = db.quotes.reduce((s, q) => s + q.value, 0)
+  const appointmentsValue = db.appointments.reduce((s, a) => s + a.value, 0)
+
+  const pdfTitle = tab === 'overview' ? 'Overview Report' : tab === 'process' ? 'Process Report' : 'Financial Report'
+  const pdfLines = tab === 'overview' ? [
+    `Generated: ${new Date().toLocaleString()}`,
+    `Pipeline value: ${money(pipeline)}`,
+    `Won value: ${money(wonValue)}`,
+    `Win rate: ${winRate}%`,
+    `Deals won: ${won.length}`,
+    '',
+    'Performance by owner:',
+    ...owners.map(o => `${o.name} — deals: ${o.leads}, won: ${o.won}, value: ${money(o.value)}, win rate: ${Math.round(o.won / o.leads * 100)}%`),
+  ] : tab === 'process' ? [
+    `Generated: ${new Date().toLocaleString()}`,
+    `Total time logged: ${formatDuration(grandTotal)}`,
+    `Completed runs: ${completed.length}`,
+    `Job types tracked: ${PROCESS_JOBS.length}`,
+    '',
+    'Process details:',
+    ...stats.map(s => `${s.job} — runs: ${s.count}, total: ${formatDuration(s.total)}, average: ${formatDuration(s.average)}`),
+  ] : [
+    `Generated: ${new Date().toLocaleString()}`,
+    `Pipeline value: ${money(pipeline)}`,
+    `Won value: ${money(wonValue)}`,
+    `Quote value: ${money(quotesValue)}`,
+    `Appointment value: ${money(appointmentsValue)}`,
+    `Budget total: ${money(budgetTotal)}`,
+    `Budget spent: ${money(budgetSpent)}`,
+    `Budget remaining: ${money(budgetTotal - budgetSpent)}`,
+    '',
+    'Budgets:',
+    ...db.budgets.map(b => `${b.name} — spent ${money(b.spent)} of ${money(b.total)} (${money(b.total - b.spent)} remaining)`),
+    '',
+    'Quotes:',
+    ...db.quotes.map(q => `${q.name} — ${q.status}, ${money(q.value)}, ${q.date}`),
+  ]
+
+  const downloadPdf = () => {
+    downloadReportPDF(`weavrcrm-${tab}-report.pdf`, pdfTitle, pdfLines)
+    notify('PDF downloaded', 'good')
+  }
+
+  const exportCsv = () => {
+    if (tab === 'overview') {
+      downloadCSV('weavrcrm-report.csv', [
+        ['Owner', 'Deals', 'Won', 'Value', 'Win rate'],
+        ...owners.map(o => [o.name, o.leads, o.won, o.value, `${Math.round(o.won / o.leads * 100)}%`]),
+      ])
+    } else if (tab === 'process') {
+      downloadCSV('weavrcrm-process.csv', [
+        ['Job', 'Runs', 'Total duration', 'Average duration'],
+        ...stats.map(s => [s.job, s.count, formatDuration(s.total), formatDuration(s.average)]),
+      ])
+    } else {
+      downloadCSV('weavrcrm-financial.csv', [
+        ['Category', 'Name', 'Amount', 'Status'],
+        ...db.budgets.map(b => ['Budget', b.name, b.total - b.spent, 'Remaining']),
+        ...db.quotes.map(q => ['Quote', q.name, q.value, q.status]),
+        ...db.appointments.map(a => ['Appointment', a.title, a.value, a.status]),
+      ])
+    }
+    notify('CSV exported', 'good')
+  }
+
+  const tabs = [
+    { id: 'overview', label: 'Overview', icon: ChartNoAxesColumnIncreasing },
+    { id: 'process', label: 'Process', icon: Clock },
+    { id: 'financial', label: 'Financial', icon: Wallet },
+  ] as const
 
   return (
     <div className="animate-rise">
       <PageHead
         title="Reports"
         subtitle="Insights from your workspace data"
-        actions={
-          tab === 'overview' ? (
-            <Button size="sm" onClick={() => {
-              downloadCSV('weavrcrm-report.csv', [
-                ['Owner', 'Deals', 'Won', 'Value', 'Win rate'],
-                ...owners.map(o => [o.name, o.leads, o.won, o.value, `${Math.round(o.won / o.leads * 100)}%`]),
-              ])
-              notify('Report exported', 'good')
-            }}><Download size={14} /> Export report</Button>
-          ) : (
-            <Button size="sm" onClick={() => {
-              downloadCSV('weavrcrm-process.csv', [
-                ['Job', 'Runs', 'Total duration', 'Average duration'],
-                ...stats.map(s => [s.job, s.count, formatDuration(s.total), formatDuration(s.average)]),
-              ])
-              notify('Process report exported', 'good')
-            }}><Download size={14} /> Export process</Button>
-          )
-        }
+        actions={<>
+          <Button size="sm" onClick={exportCsv}><Download size={14} /> Export CSV</Button>
+          <Button variant="accent" size="sm" onClick={downloadPdf}><FileDown size={14} /> Download PDF</Button>
+        </>}
       />
 
-      <div className="mb-5 flex gap-2 border-b border-line">
-        {([
-          { id: 'overview', label: 'Overview', icon: ChartNoAxesColumnIncreasing },
-          { id: 'process', label: 'Process', icon: Clock },
-        ] as const).map(t => (
+      <div className="mb-5 flex flex-wrap gap-2 border-b border-line">
+        {tabs.map(t => (
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
@@ -93,7 +145,7 @@ export function Reports() {
         ))}
       </div>
 
-      {tab === 'overview' ? (
+      {tab === 'overview' && (
         <div className="animate-rise">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard icon={DollarSign} label="Pipeline value" value={money(pipeline)} foot="All opportunities" />
@@ -151,7 +203,9 @@ export function Reports() {
             ) : <Empty>No performance data yet.</Empty>}
           </Card>
         </div>
-      ) : (
+      )}
+
+      {tab === 'process' && (
         <div className="animate-rise">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard icon={Clock} label="Total time logged" value={formatDuration(grandTotal)} foot="Across all jobs" />
@@ -199,6 +253,85 @@ export function Reports() {
                 </table>
               </div>
             ) : <Empty>No runs recorded yet.</Empty>}
+          </Card>
+        </div>
+      )}
+
+      {tab === 'financial' && (
+        <div className="animate-rise">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard icon={DollarSign} label="Pipeline value" value={money(pipeline)} foot="All opportunities" />
+            <StatCard icon={Award} tone="green" label="Won value" value={money(wonValue)} foot="Closed deals" />
+            <StatCard icon={Wallet} tone="blue" label="Quote value" value={money(quotesValue)} foot={`${db.quotes.length} quotes`} />
+            <StatCard icon={TrendingUp} tone="amber" label="Appointment value" value={money(appointmentsValue)} foot="Scheduled work" />
+          </div>
+
+          <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.9fr)_minmax(280px,1fr)]">
+            <Card>
+              <CardHead title="Budget overview" subtitle="Allocated vs. spent" right={<Tag tone={budgetSpent > budgetTotal ? 'red' : 'green'}>{money(budgetTotal - budgetSpent)} remaining</Tag>} />
+              <div className="p-5">
+                {db.budgets.length ? db.budgets.map(b => {
+                  const pct = Math.min(Math.round(b.spent / Math.max(b.total, 1) * 100), 100)
+                  return (
+                    <div key={b.id} className="mb-4 last:mb-0">
+                      <div className="mb-2 flex items-center text-[12px]"><span className="font-semibold">{b.name}</span><span className="ml-auto text-muted">{money(b.spent)} / {money(b.total)}</span></div>
+                      <Progress value={pct} />
+                    </div>
+                  )
+                }) : <Empty>No budgets yet.</Empty>}
+              </div>
+            </Card>
+            <Card>
+              <CardHead title="Financial summary" subtitle="Where the money stands" />
+              <div className="p-5">
+                {[
+                  ['Total allocated', money(budgetTotal)],
+                  ['Total spent', money(budgetSpent)],
+                  ['Remaining', money(budgetTotal - budgetSpent)],
+                  ['Quote value', money(quotesValue)],
+                  ['Appointment value', money(appointmentsValue)],
+                ].map(([label, value]) => (
+                  <div key={label} className="flex items-center border-b border-line py-2.5 last:border-0 text-[12px]">
+                    <span className="text-muted">{label}</span><span className="ml-auto font-bold text-volt">{value}</span>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+
+          <Card className="mt-4 overflow-hidden">
+            <CardHead title="Financial records" subtitle="Quotes and appointments with value" />
+            {db.quotes.length || db.appointments.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-line text-left text-[10px] font-bold uppercase tracking-wider text-muted2">
+                      {['Type', 'Name', 'Date', 'Value (USD)', 'Status'].map(h => <th key={h} className="whitespace-nowrap px-5 py-3">{h}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {db.quotes.map(q => (
+                      <tr key={q.id} className="border-b border-line last:border-0 hover:bg-volt/[0.06]">
+                        <td className="px-5 py-3 text-[12px] text-muted">Quote</td>
+                        <td className="px-5 py-3 text-[12.5px] font-semibold">{q.name}</td>
+                        <td className="px-5 py-3 text-[12px] text-muted">{q.date || '—'}</td>
+                        <td className="px-5 py-3 text-[12.5px] font-bold text-volt">{money(q.value)}</td>
+                        <td className="px-5 py-3"><Tag tone={q.status === 'Accepted' ? 'green' : q.status === 'Rejected' ? 'red' : 'amber'}>{q.status}</Tag></td>
+                      </tr>
+                    ))}
+                    {db.appointments.map(a => (
+                      <tr key={a.id} className="border-b border-line last:border-0 hover:bg-volt/[0.06]">
+                        <td className="px-5 py-3 text-[12px] text-muted">Appointment</td>
+                        <td className="px-5 py-3 text-[12.5px] font-semibold">{a.title}</td>
+                        <td className="px-5 py-3 text-[12px] text-muted">{a.date}</td>
+                        <td className="px-5 py-3 text-[12.5px] font-bold text-volt">{money(a.value)}</td>
+                        <td className="px-5 py-3"><Tag tone={a.status === 'Completed' ? 'green' : 'blue'}>{a.status}</Tag></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : <Empty>No financial records yet.</Empty>}
           </Card>
         </div>
       )}
