@@ -4,7 +4,7 @@ import { emptyDB } from './empty'
 import { supabase } from '../lib/supabase'
 import { uid } from '../lib/utils'
 import type {
-  Appointment, Budget, Contact, DBShape, Feedback, FeedbackStatus, ID, Lead, Mail, MailCategory, Member, ProcessLog, Stage, Task,
+  Appointment, Budget, Contact, DBShape, Feedback, FeedbackStatus, ID, Lead, Mail, MailCategory, Member, ProcessLog, Service, Stage, Task, Vendor,
 } from '../types'
 import type { ChatThread } from '../types'
 
@@ -34,6 +34,8 @@ const loaders: Loader[] = [
   { key: 'members', table: 'workspace_members', map: r => ({ id: r.id, name: r.name, email: r.email, role: r.role, active: r.active }) },
   { key: 'feedback', table: 'user_feedback', map: r => ({ id: r.id, author: r.author, type: r.type, message: r.message, status: r.status, createdAt: r.created_at }) },
   { key: 'processLogs', table: 'process_logs', map: r => ({ id: r.id, job: r.job, startedAt: r.started_at, endedAt: r.ended_at, durationMs: r.duration_ms == null ? null : Number(r.duration_ms) }) },
+  { key: 'vendors', table: 'vendors', map: r => ({ id: r.id, name: r.name, contact: r.contact, email: r.email, phone: r.phone, category: r.category }) },
+  { key: 'services', table: 'services', map: r => ({ id: r.id, name: r.name, description: r.description, price: Number(r.price), duration: r.duration, active: r.active }) },
 ]
 
 function push(table: string, row: Row) {
@@ -83,6 +85,10 @@ interface StoreValue {
   setNavVisibility: (visibility: Record<string, boolean>) => void
   startProcess: (job: string) => void
   stopProcess: (job: string) => void
+  addVendor: (input: Omit<Vendor, 'id'>) => void
+  removeVendor: (id: ID) => void
+  addService: (input: Omit<Service, 'id'>) => void
+  removeService: (id: ID) => void
 }
 
 const StoreContext = createContext<StoreValue | null>(null)
@@ -288,6 +294,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (updated) push('process_logs', { id: updated.id, job: updated.job, started_at: updated.startedAt, ended_at: updated.endedAt, duration_ms: updated.durationMs })
   }
 
+  const addVendor = (input: Omit<Vendor, 'id'>) => {
+    const row: Vendor = { id: uid(), ...input }
+    setDb({ ...db, vendors: [...db.vendors, row] })
+    push('vendors', row)
+  }
+  const removeVendor = (id: ID) => {
+    setDb({ ...db, vendors: db.vendors.filter(v => v.id !== id) })
+    drop('vendors', id)
+  }
+  const addService = (input: Omit<Service, 'id'>) => {
+    const row: Service = { id: uid(), ...input }
+    setDb({ ...db, services: [...db.services, row] })
+    push('services', row)
+  }
+  const removeService = (id: ID) => {
+    setDb({ ...db, services: db.services.filter(s => s.id !== id) })
+    drop('services', id)
+  }
+
   const value: StoreValue = {
     db, loading, source: authenticated ? 'supabase' : 'local',
     addContact, removeContact, addTask, toggleTask, removeTask,
@@ -296,6 +321,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addBudget, removeBudget, addMail, addThread, removeThread,
     addMember, removeMember, addFeedback, updateFeedbackStatus, removeFeedback,
     setNavVisibility, startProcess, stopProcess,
+    addVendor, removeVendor, addService, removeService,
   }
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

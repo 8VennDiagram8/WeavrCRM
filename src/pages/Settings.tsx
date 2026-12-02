@@ -1,14 +1,13 @@
 import { useState, type FormEvent } from 'react'
-import { Check, Clock, LogOut, Moon, Play, SlidersHorizontal, Square, Sun, Timer, UserRound } from 'lucide-react'
+import { Building2, Check, Clock, LogOut, Moon, Play, Plus, SlidersHorizontal, Square, Sun, Timer, Trash2, UserRound, Wrench } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { useLogout } from '../auth/useLogout'
 import { useStore } from '../data/store'
-import { isSupabaseConfigured } from '../lib/supabase'
-import { NAV, PROCESS_JOBS, cx } from '../lib/utils'
+import { NAV, PROCESS_JOBS, cx, money } from '../lib/utils'
 import { useToast } from '../components/Toast'
-import { Button, Card, CardHead, Empty, Field, PageHead, Tag } from '../components/ui'
+import { Avatar, Button, Card, CardHead, Empty, Field, Modal, PageHead, Tag } from '../components/ui'
 
-type Tab = 'preferences' | 'operations'
+type Tab = 'preferences' | 'operations' | 'vendors' | 'services'
 
 const formatDuration = (ms: number) => {
   const total = Math.round(ms / 1000)
@@ -22,18 +21,41 @@ export function Settings({ theme, onToggleTheme }: { theme: 'dark' | 'light'; on
   const { notify } = useToast()
   const { email } = useAuth()
   const logout = useLogout()
-  const { db, setNavVisibility, startProcess, stopProcess } = useStore()
+  const { db, setNavVisibility, startProcess, stopProcess, addVendor, removeVendor, addService, removeService } = useStore()
   const [tab, setTab] = useState<Tab>('preferences')
+  const [vendorOpen, setVendorOpen] = useState(false)
+  const [serviceOpen, setServiceOpen] = useState(false)
+  const [vendor, setVendor] = useState({ name: '', contact: '', email: '', phone: '', category: '' })
+  const [service, setService] = useState({ name: '', description: '', price: '', duration: '', active: true })
 
   const save = (e: FormEvent) => { e.preventDefault(); notify('Settings saved successfully', 'good') }
-
-  const toggleNav = (id: string) => {
-    const next = { ...db.navVisibility, [id]: db.navVisibility[id] === false }
-    setNavVisibility(next)
-  }
-
+  const toggleNav = (id: string) => setNavVisibility({ ...db.navVisibility, [id]: db.navVisibility[id] === false })
   const activeFor = (job: string) => db.processLogs.find(l => l.job === job && !l.endedAt)
   const completed = db.processLogs.filter(l => l.endedAt).slice().reverse()
+
+  const saveVendor = (e: FormEvent) => {
+    e.preventDefault()
+    if (!vendor.name.trim()) return
+    addVendor({ ...vendor, name: vendor.name.trim() })
+    notify('Vendor added', 'good')
+    setVendor({ name: '', contact: '', email: '', phone: '', category: '' })
+    setVendorOpen(false)
+  }
+  const saveService = (e: FormEvent) => {
+    e.preventDefault()
+    if (!service.name.trim()) return
+    addService({ name: service.name.trim(), description: service.description, price: Number(service.price) || 0, duration: service.duration, active: service.active })
+    notify('Service added', 'good')
+    setService({ name: '', description: '', price: '', duration: '', active: true })
+    setServiceOpen(false)
+  }
+
+  const tabs = [
+    { id: 'preferences', label: 'Preferences', icon: SlidersHorizontal },
+    { id: 'operations', label: 'Operations', icon: Timer },
+    { id: 'vendors', label: 'Vendors', icon: Building2 },
+    { id: 'services', label: 'Services', icon: Wrench },
+  ] as const
 
   return (
     <div className="animate-rise">
@@ -43,11 +65,8 @@ export function Settings({ theme, onToggleTheme }: { theme: 'dark' | 'light'; on
         actions={<Button size="sm" onClick={() => { void logout() }}><LogOut size={14} /> Sign out</Button>}
       />
 
-      <div className="mb-5 flex gap-2 border-b border-line">
-        {([
-          { id: 'preferences', label: 'Preferences', icon: SlidersHorizontal },
-          { id: 'operations', label: 'Operations', icon: Timer },
-        ] as const).map(t => (
+      <div className="mb-5 flex flex-wrap gap-2 border-b border-line">
+        {tabs.map(t => (
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
@@ -61,7 +80,7 @@ export function Settings({ theme, onToggleTheme }: { theme: 'dark' | 'light'; on
         ))}
       </div>
 
-      {tab === 'preferences' ? (
+      {tab === 'preferences' && (
         <div className="animate-rise">
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
@@ -107,7 +126,7 @@ export function Settings({ theme, onToggleTheme }: { theme: 'dark' | 'light'; on
           </div>
 
           <Card className="mt-4">
-            <CardHead title="Notifications" subtitle="Choose what you want to hear about" right={<Tag tone={isSupabaseConfigured ? 'green' : 'gray'}>{isSupabaseConfigured ? 'Supabase connected' : 'Local storage mode'}</Tag>} />
+            <CardHead title="Notifications" subtitle="Choose what you want to hear about" />
             <div className="flex flex-col gap-1 p-4">
               {[
                 ['Email notifications', 'Get updates via email', true],
@@ -126,7 +145,9 @@ export function Settings({ theme, onToggleTheme }: { theme: 'dark' | 'light'; on
             </div>
           </Card>
         </div>
-      ) : (
+      )}
+
+      {tab === 'operations' && (
         <div className="animate-rise grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHead title="Configure" subtitle="Choose which sidebar tabs you see" right={<Button size="sm" onClick={() => { setNavVisibility({}); notify('Sidebar restored to default', 'good') }}>Reset</Button>} />
@@ -173,7 +194,6 @@ export function Settings({ theme, onToggleTheme }: { theme: 'dark' | 'light'; on
                   )
                 })}
               </div>
-
               <div className="mt-5 border-t border-line pt-4">
                 <div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-muted2"><Clock size={13} /> Recent logs</div>
                 {completed.length ? (
@@ -191,6 +211,101 @@ export function Settings({ theme, onToggleTheme }: { theme: 'dark' | 'light'; on
             </div>
           </Card>
         </div>
+      )}
+
+      {tab === 'vendors' && (
+        <Card className="animate-rise overflow-hidden">
+          <CardHead title="Vendors" subtitle="Suppliers and partners you work with" right={<Button variant="accent" size="sm" onClick={() => setVendorOpen(true)}><Plus size={14} /> Add vendor</Button>} />
+          {db.vendors.length ? (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-line text-left text-[10px] font-bold uppercase tracking-wider text-muted2">
+                    {['Vendor', 'Contact', 'Email', 'Phone', 'Category', ''].map(h => <th key={h} className="whitespace-nowrap px-5 py-3">{h}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {db.vendors.map(v => (
+                    <tr key={v.id} className="border-b border-line last:border-0 hover:bg-volt/[0.06]">
+                      <td className="px-5 py-3"><div className="flex items-center gap-3"><Avatar name={v.name} size={30} /><span className="text-[12.5px] font-semibold">{v.name}</span></div></td>
+                      <td className="px-5 py-3 text-[12.5px]">{v.contact || '—'}</td>
+                      <td className="px-5 py-3 text-[12.5px] text-muted">{v.email || '—'}</td>
+                      <td className="px-5 py-3 text-[12.5px] text-muted">{v.phone || '—'}</td>
+                      <td className="px-5 py-3"><Tag tone="gray">{v.category || 'Uncategorized'}</Tag></td>
+                      <td className="px-5 py-3"><button className="text-muted hover:text-bad" onClick={() => { removeVendor(v.id); notify('Vendor removed') }} aria-label="Delete vendor"><Trash2 size={13} /></button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <Empty>No vendors yet. Add one to get started.</Empty>}
+        </Card>
+      )}
+
+      {tab === 'services' && (
+        <Card className="animate-rise overflow-hidden">
+          <CardHead title="Services" subtitle="Services you offer and their pricing" right={<Button variant="accent" size="sm" onClick={() => setServiceOpen(true)}><Plus size={14} /> Add service</Button>} />
+          {db.services.length ? (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-line text-left text-[10px] font-bold uppercase tracking-wider text-muted2">
+                    {['Service', 'Description', 'Price', 'Duration', 'Status', ''].map(h => <th key={h} className="whitespace-nowrap px-5 py-3">{h}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {db.services.map(s => (
+                    <tr key={s.id} className="border-b border-line last:border-0 hover:bg-volt/[0.06]">
+                      <td className="px-5 py-3 text-[12.5px] font-semibold">{s.name}</td>
+                      <td className="px-5 py-3 text-[12.5px] text-muted">{s.description || '—'}</td>
+                      <td className="px-5 py-3 text-[12.5px] font-bold text-volt">{money(s.price)}</td>
+                      <td className="px-5 py-3 text-[12.5px]">{s.duration || '—'}</td>
+                      <td className="px-5 py-3"><Tag tone={s.active ? 'green' : 'gray'}>{s.active ? 'Active' : 'Inactive'}</Tag></td>
+                      <td className="px-5 py-3"><button className="text-muted hover:text-bad" onClick={() => { removeService(s.id); notify('Service removed') }} aria-label="Delete service"><Trash2 size={13} /></button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <Empty>No services yet. Add one to get started.</Empty>}
+        </Card>
+      )}
+
+      {vendorOpen && (
+        <Modal title="Add vendor" onClose={() => setVendorOpen(false)} footer={<>
+          <Button onClick={() => setVendorOpen(false)}>Cancel</Button>
+          <Button variant="accent" type="submit" form="vendor-form">Add vendor</Button>
+        </>}>
+          <form id="vendor-form" onSubmit={saveVendor}>
+            <Field label="Name"><input className="input" autoFocus required value={vendor.name} onChange={e => setVendor({ ...vendor, name: e.target.value })} /></Field>
+            <Field label="Contact person"><input className="input" value={vendor.contact} onChange={e => setVendor({ ...vendor, contact: e.target.value })} /></Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Email"><input className="input" type="email" value={vendor.email} onChange={e => setVendor({ ...vendor, email: e.target.value })} /></Field>
+              <Field label="Phone"><input className="input" value={vendor.phone} onChange={e => setVendor({ ...vendor, phone: e.target.value })} /></Field>
+            </div>
+            <Field label="Category"><input className="input" value={vendor.category} onChange={e => setVendor({ ...vendor, category: e.target.value })} /></Field>
+          </form>
+        </Modal>
+      )}
+
+      {serviceOpen && (
+        <Modal title="Add service" onClose={() => setServiceOpen(false)} footer={<>
+          <Button onClick={() => setServiceOpen(false)}>Cancel</Button>
+          <Button variant="accent" type="submit" form="service-form">Add service</Button>
+        </>}>
+          <form id="service-form" onSubmit={saveService}>
+            <Field label="Name"><input className="input" autoFocus required value={service.name} onChange={e => setService({ ...service, name: e.target.value })} /></Field>
+            <Field label="Description"><input className="input" value={service.description} onChange={e => setService({ ...service, description: e.target.value })} /></Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Price ($)"><input className="input" type="number" min="0" value={service.price} onChange={e => setService({ ...service, price: e.target.value })} /></Field>
+              <Field label="Duration"><input className="input" value={service.duration} onChange={e => setService({ ...service, duration: e.target.value })} /></Field>
+            </div>
+            <label className="flex cursor-pointer items-center gap-3 rounded-[9px] border border-line bg-panel2 p-3">
+              <span className="text-[12.5px]">Active</span>
+              <input type="checkbox" className="checkbox ml-auto" checked={service.active} onChange={e => setService({ ...service, active: e.target.checked })} />
+            </label>
+          </form>
+        </Modal>
       )}
     </div>
   )

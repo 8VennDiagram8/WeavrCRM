@@ -124,6 +124,26 @@ create table if not exists public.process_logs (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.vendors (
+  id text primary key,
+  name text not null,
+  contact text default '',
+  email text default '',
+  phone text default '',
+  category text default '',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.services (
+  id text primary key,
+  name text not null,
+  description text default '',
+  price numeric not null default 0,
+  duration text default '',
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
 -- Row Level Security — only signed-in users can read or write workspace data.
 -- This is a single shared workspace. For multi-tenant use, add a user_id column
 -- to each table and scope policies with using (user_id = auth.uid()).
@@ -134,7 +154,7 @@ begin
   foreach t in array array[
     'contacts', 'leads', 'tasks', 'inbox_messages', 'chat_threads',
     'appointments', 'notifications', 'training_courses', 'budgets',
-    'workspace_members', 'user_feedback', 'process_logs'
+    'workspace_members', 'user_feedback', 'process_logs', 'vendors', 'services'
   ] loop
     execute format('alter table public.%I enable row level security', t);
     execute format(

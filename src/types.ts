@@ -123,6 +123,24 @@ export interface ProcessLog {
   durationMs: number | null
 }
 
+export interface Vendor {
+  id: ID
+  name: string
+  contact: string
+  email: string
+  phone: string
+  category: string
+}
+
+export interface Service {
+  id: ID
+  name: string
+  description: string
+  price: number
+  duration: string
+  active: boolean
+}
+
 export interface DBShape {
   contacts: Contact[]
   leads: Lead[]
@@ -137,4 +155,6 @@ export interface DBShape {
   feedback: Feedback[]
   navVisibility: Record<string, boolean>
   processLogs: ProcessLog[]
+  vendors: Vendor[]
+  services: Service[]
 }
