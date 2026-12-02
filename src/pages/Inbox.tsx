@@ -1,14 +1,14 @@
-import { useState } from 'react'
-import { Mail, Pencil, Send, Trash2 } from 'lucide-react'
+import { useMemo, useState, type FormEvent } from 'react'
+import { Mail, Pencil, Plus, Send, Trash2 } from 'lucide-react'
 import { useStore } from '../data/store'
 import { useToast } from '../components/Toast'
-import { Avatar, Button, Card, CardHead, Empty, Tag } from '../components/ui'
+import { Avatar, Button, Card, CardHead, Empty, Field, Modal, Tag } from '../components/ui'
 import { CreateModal, type CreateKind } from '../components/CreateModal'
 import type { MailCategory } from '../types'
 
 type Filter = 'All' | 'Unread' | MailCategory
-const FILTERS: Filter[] = ['All', 'Unread', 'Inbox', 'Work', 'Personal', 'Updates']
-const CATEGORY_TONE: Record<MailCategory, string> = { Inbox: 'gray', Work: 'blue', Personal: 'green', Updates: 'amber' }
+const BASE_CATEGORIES: MailCategory[] = ['Inbox', 'Work', 'Personal', 'Updates']
+const CATEGORY_TONE: Record<string, string> = { Inbox: 'gray', Work: 'blue', Personal: 'green', Updates: 'amber' }
 
 export function Inbox() {
   const { db, readMail, removeMail, setMailCategory } = useStore()
@@ -16,13 +16,35 @@ export function Inbox() {
   const [selected, setSelected] = useState(db.inbox[0]?.id ?? '')
   const [composing, setComposing] = useState<CreateKind | null>(null)
   const [filter, setFilter] = useState<Filter>('All')
+  const [customCategories, setCustomCategories] = useState<MailCategory[]>([])
+  const [addCatOpen, setAddCatOpen] = useState(false)
+  const [newCat, setNewCat] = useState('')
   const mail = db.inbox.find(m => m.id === selected) ?? db.inbox[0]
+
+  const categories = useMemo<MailCategory[]>(() => {
+    const used = Array.from(new Set(db.inbox.map(m => m.category).filter(c => c)))
+    const merged = Array.from(new Set([...BASE_CATEGORIES, ...used, ...customCategories.filter(c => c)]))
+    return merged.filter(c => c && c !== 'All' && c !== 'Unread')
+  }, [db.inbox, customCategories])
+
+  const filters: Filter[] = useMemo(() => ['All', 'Unread', ...categories], [categories])
 
   const visible = db.inbox.filter(m =>
     filter === 'All' ? true : filter === 'Unread' ? m.unread : m.category === filter,
   )
 
   const open = (id: string) => { setSelected(id); readMail(id) }
+
+  const addCategory = (e: FormEvent) => {
+    e.preventDefault()
+    const name = newCat.trim()
+    if (!name) return
+    if (categories.some(c => c.toLowerCase() === name.toLowerCase())) { notify('Category already exists', 'bad'); return }
+    setCustomCategories(prev => [...prev, name])
+    setAddCatOpen(false)
+    setNewCat('')
+    notify('Category added', 'good')
+  }
 
   return (
     <div className="animate-rise grid gap-4 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
@@ -33,7 +55,7 @@ export function Inbox() {
           right={<Button size="icon" onClick={() => setComposing('compose')} aria-label="Compose"><Pencil size={15} /></Button>}
         />
         <div className="flex flex-wrap gap-1.5 border-b border-line px-3 py-2.5">
-          {FILTERS.map(f => (
+          {filters.map(f => (
             <button
               key={f}
               onClick={() => setFilter(f)}
@@ -90,16 +112,17 @@ export function Inbox() {
               <span>{mail.time} · Received</span>
               <Tag tone={CATEGORY_TONE[mail.category] || 'gray'}>{mail.category}</Tag>
             </div>
-            <div className="mt-4 flex items-center gap-2">
+            <div className="mt-4 flex flex-wrap items-center gap-2">
               <span className="text-[11px] text-muted">Move to bucket:</span>
               <select
                 className="input h-8 w-auto py-0 text-[11px]"
                 value={mail.category}
-                onChange={e => { setMailCategory(mail.id, e.target.value as MailCategory); notify('Category updated', 'good') }}
+                onChange={e => { setMailCategory(mail.id, e.target.value); notify('Category updated', 'good') }}
                 aria-label="Move to bucket"
               >
-                {(['Inbox', 'Work', 'Personal', 'Updates'] as MailCategory[]).map(c => <option key={c}>{c}</option>)}
+                {categories.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
+              <Button size="sm" variant="ghost" onClick={() => setAddCatOpen(true)}><Plus size={13} /> Add category</Button>
             </div>
             <div className="mt-6 whitespace-pre-line text-[13px] leading-[1.8] text-ink2">{mail.body}</div>
             <div className="mt-7">
@@ -110,6 +133,18 @@ export function Inbox() {
           <div className="grid h-full min-h-[300px] place-items-center text-muted"><div className="flex flex-col items-center gap-3"><Mail size={30} /><span className="text-xs">Select a message to read.</span></div></div>
         )}
       </Card>
+      {addCatOpen && (
+        <Modal title="Add category" onClose={() => setAddCatOpen(false)} footer={<>
+          <Button onClick={() => setAddCatOpen(false)}>Cancel</Button>
+          <Button variant="accent" type="submit" form="category-form">Add category</Button>
+        </>}>
+          <form id="category-form" onSubmit={addCategory}>
+            <Field label="Category name">
+              <input className="input" autoFocus value={newCat} onChange={e => setNewCat(e.target.value)} placeholder="e.g. Clients" />
+            </Field>
+          </form>
+        </Modal>
+      )}
       <CreateModal kind={composing} onClose={() => setComposing(null)} />
     </div>
   )

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Award, ChartNoAxesColumnIncreasing, Clock, DollarSign, Download, FileDown, Target, TrendingUp, Wallet } from 'lucide-react'
+import { Award, ChartNoAxesColumnIncreasing, Clock, DollarSign, Download, FileDown, Target, TrendingUp, Users, Wallet, type LucideIcon } from 'lucide-react'
 import { PipelineBars } from '../components/PipelineBars'
 import { useToast } from '../components/Toast'
 import { Avatar, Button, Card, CardHead, Empty, PageHead, Progress, StatCard, Tag } from '../components/ui'
@@ -7,7 +7,7 @@ import { useStore } from '../data/store'
 import { cx, downloadCSV, money, PROCESS_JOBS, STAGES } from '../lib/utils'
 import { downloadReportPDF } from '../lib/pdf'
 
-type Tab = 'overview' | 'process' | 'financial'
+type Tab = 'overview' | 'time' | 'financial' | 'rep-performance' | 'subs' | 'forecast' | 'invoicing' | 'job-timers'
 
 const formatDuration = (ms: number) => {
   const total = Math.round(ms / 1000)
@@ -51,7 +51,9 @@ export function Reports() {
   const quotesValue = db.quotes.reduce((s, q) => s + q.value, 0)
   const appointmentsValue = db.appointments.reduce((s, a) => s + a.value, 0)
 
-  const pdfTitle = tab === 'overview' ? 'Overview Report' : tab === 'process' ? 'Process Report' : 'Financial Report'
+  const hasReportContent = tab === 'overview' || tab === 'time' || tab === 'financial'
+
+  const pdfTitle = tab === 'overview' ? 'Overview Report' : tab === 'time' ? 'Time & Goals Report' : 'Financial Report'
   const pdfLines = tab === 'overview' ? [
     `Generated: ${new Date().toLocaleString()}`,
     `Pipeline value: ${money(pipeline)}`,
@@ -61,7 +63,7 @@ export function Reports() {
     '',
     'Performance by owner:',
     ...owners.map(o => `${o.name} — deals: ${o.leads}, won: ${o.won}, value: ${money(o.value)}, win rate: ${Math.round(o.won / o.leads * 100)}%`),
-  ] : tab === 'process' ? [
+  ] : tab === 'time' ? [
     `Generated: ${new Date().toLocaleString()}`,
     `Total time logged: ${formatDuration(grandTotal)}`,
     `Completed runs: ${completed.length}`,
@@ -97,7 +99,7 @@ export function Reports() {
         ['Owner', 'Deals', 'Won', 'Value', 'Win rate'],
         ...owners.map(o => [o.name, o.leads, o.won, o.value, `${Math.round(o.won / o.leads * 100)}%`]),
       ])
-    } else if (tab === 'process') {
+    } else if (tab === 'time') {
       downloadCSV('weavrcrm-process.csv', [
         ['Job', 'Runs', 'Total duration', 'Average duration'],
         ...stats.map(s => [s.job, s.count, formatDuration(s.total), formatDuration(s.average)]),
@@ -115,8 +117,13 @@ export function Reports() {
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: ChartNoAxesColumnIncreasing },
-    { id: 'process', label: 'Process', icon: Clock },
+    { id: 'time', label: 'Time & Goals', icon: Clock },
     { id: 'financial', label: 'Financial', icon: Wallet },
+    { id: 'rep-performance', label: 'Rep Performance', icon: Award },
+    { id: 'subs', label: 'Subs', icon: Users },
+    { id: 'forecast', label: 'Forecast', icon: TrendingUp },
+    { id: 'invoicing', label: 'Invoicing', icon: DollarSign },
+    { id: 'job-timers', label: 'Job Timers', icon: Clock },
   ] as const
 
   return (
@@ -124,10 +131,10 @@ export function Reports() {
       <PageHead
         title="Reports"
         subtitle="Insights from your workspace data"
-        actions={<>
+        actions={hasReportContent ? (<>
           <Button size="sm" onClick={exportCsv}><Download size={14} /> Export CSV</Button>
           <Button variant="accent" size="sm" onClick={downloadPdf}><FileDown size={14} /> Download PDF</Button>
-        </>}
+        </>) : undefined}
       />
 
       <div className="mb-5 flex flex-wrap gap-2 border-b border-line">
@@ -205,7 +212,7 @@ export function Reports() {
         </div>
       )}
 
-      {tab === 'process' && (
+      {tab === 'time' && (
         <div className="animate-rise">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard icon={Clock} label="Total time logged" value={formatDuration(grandTotal)} foot="Across all jobs" />
@@ -335,6 +342,28 @@ export function Reports() {
           </Card>
         </div>
       )}
+
+      {tab === 'rep-performance' && <ComingSoon icon={Award} title="Rep Performance" />}
+      {tab === 'subs' && <ComingSoon icon={Users} title="Subs" />}
+      {tab === 'forecast' && <ComingSoon icon={TrendingUp} title="Forecast" />}
+      {tab === 'invoicing' && <ComingSoon icon={DollarSign} title="Invoicing" />}
+      {tab === 'job-timers' && <ComingSoon icon={Clock} title="Job Timers" />}
     </div>
+  )
+}
+
+function ComingSoon({ icon: Icon, title }: { icon: LucideIcon; title: string }) {
+  return (
+    <Card className="animate-rise">
+      <div className="grid min-h-[360px] place-items-center p-6">
+        <div className="flex max-w-md flex-col items-center gap-3 text-center">
+          <span className="grid h-12 w-12 place-items-center rounded-[12px] border border-line bg-volt/10 text-volt">
+            <Icon size={20} />
+          </span>
+          <h3 className="text-[16px] font-bold">{title}</h3>
+          <p className="text-[12.5px] leading-relaxed text-muted">The {title.toLowerCase()} report content will be available soon.</p>
+        </div>
+      </div>
+    </Card>
   )
 }

@@ -48,7 +48,7 @@ export interface Task {
   customer: string
 }
 
-export type MailCategory = 'Inbox' | 'Work' | 'Personal' | 'Updates'
+export type MailCategory = string
 
 export interface Mail {
   id: ID
