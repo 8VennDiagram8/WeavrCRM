@@ -76,6 +76,9 @@ export interface ChatThread {
   messages: ChatMessage[]
 }
 
+export type AppointmentStatus = 'Scheduled' | 'In Progress' | 'Completed' | 'Cancelled'
+export type AppointmentPerformance = 'Pending' | 'Good' | 'Excellent' | 'Needs Attention'
+
 export interface Appointment {
   id: ID
   title: string
@@ -84,6 +87,10 @@ export interface Appointment {
   time: string
   type: 'call' | 'meeting'
   color: string
+  value: number
+  status: AppointmentStatus
+  performance: AppointmentPerformance
+  location: string
 }
 
 export interface AppNotification {

@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight, Phone, Plus, Users, X } from 'lucide-react'
 import { useStore } from '../data/store'
-import { isoDate } from '../lib/utils'
+import { isoDate, money } from '../lib/utils'
 import { useToast } from '../components/Toast'
 import { Button, Card, CardHead, Empty, PageHead, Tag } from '../components/ui'
 import { CreateModal, type CreateKind } from '../components/CreateModal'
@@ -37,9 +37,15 @@ export function Appointments() {
   const [adding, setAdding] = useState<CreateKind | null>(null)
   const [view, setView] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
   const [selected, setSelected] = useState<string | null>(null)
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
   const week = currentWeek()
   const today = isoDate(new Date())
-  const weekTitle = `Week of ${week[0].toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+  const weekTitle = `This week · ${week[0].toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${week[6].toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+  const liveTime = now.toLocaleString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
   return (
     <div className="animate-rise">
@@ -61,7 +67,12 @@ export function Appointments() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[12px] font-semibold">{a.title}</div>
-                    <div className="truncate text-[10.5px] text-muted">{a.withPerson} · {a.date}</div>
+                    <div className="truncate text-[10.5px] text-muted">{a.withPerson} · {a.date}{a.location ? ` · ${a.location}` : ''}</div>
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      <Tag tone={a.status === 'Completed' ? 'green' : a.status === 'Cancelled' ? 'red' : 'blue'}>{a.status}</Tag>
+                      <Tag tone={a.performance === 'Excellent' || a.performance === 'Good' ? 'green' : a.performance === 'Needs Attention' ? 'amber' : 'gray'}>{a.performance}</Tag>
+                      <span className="text-[10px] font-bold text-volt">{money(a.value)}</span>
+                    </div>
                   </div>
                   <div className="text-right">
                     <div className="text-[11px] font-semibold text-volt">{a.time}</div>
@@ -74,7 +85,7 @@ export function Appointments() {
         </Card>
 
         <Card>
-          <CardHead title={weekTitle} subtitle="Your calendar" right={<Tag>{db.appointments.length} events</Tag>} />
+          <CardHead title={weekTitle} subtitle={liveTime} right={<Tag>{db.appointments.length} events</Tag>} />
           <div className="p-5">
             <div className="grid grid-cols-7 gap-2">
               {week.map(day => {

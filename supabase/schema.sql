@@ -67,6 +67,10 @@ create table if not exists public.appointments (
   time text default '',
   type text default 'meeting',
   color text default '',
+  value numeric not null default 0,
+  status text default 'Scheduled',
+  performance text default 'Pending',
+  location text default '',
   created_at timestamptz not null default now()
 );
 

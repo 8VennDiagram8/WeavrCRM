@@ -2,7 +2,7 @@ import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../data/store'
 import { CONTACT_STATUSES, PRIORITIES, todayISO } from '../lib/utils'
-import type { ContactStatus, Mail, Priority } from '../types'
+import type { Appointment, ContactStatus, Mail, Priority } from '../types'
 import { useToast } from './Toast'
 import { LeadWizard } from './LeadWizard'
 import { Button, Field, Modal } from './ui'
@@ -61,6 +61,10 @@ export function CreateModal({ kind, onClose }: { kind: CreateKind | null; onClos
           title: str('title'), withPerson: str('with'), date: str('date'),
           time: str('time'), type: str('type') as 'call' | 'meeting',
           color: str('type') === 'call' ? '' : 'blue',
+          value: Number(str('value')) || 0,
+          status: str('status') as Appointment['status'],
+          performance: str('performance') as Appointment['performance'],
+          location: str('location'),
         })
         notify('Appointment scheduled', 'good')
         navigate('/appointments')
@@ -120,6 +124,14 @@ export function CreateModal({ kind, onClose }: { kind: CreateKind | null; onClos
           <Field label="Time"><input className="input" name="time" /></Field>
         </div>
         <Field label="Type"><select className="input" name="type"><option value="call">Call</option><option value="meeting">Meeting</option></select></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Value (USD)"><input className="input" name="value" type="number" min="0" defaultValue={0} /></Field>
+          <Field label="Location"><input className="input" name="location" /></Field>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Status"><select className="input" name="status"><option>Scheduled</option><option>In Progress</option><option>Completed</option><option>Cancelled</option></select></Field>
+          <Field label="Performance"><select className="input" name="performance"><option>Pending</option><option>Good</option><option>Excellent</option><option>Needs Attention</option></select></Field>
+        </div>
       </>
       case 'budget': return <>
         <Field label="Category name"><input className="input" name="name" required /></Field>
