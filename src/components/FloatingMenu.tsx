@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Bot, ChevronUp, LayoutList, Lightbulb, MessageSquare, Send, Sparkles, X } from 'lucide-react'
+import { Bot, ChevronUp, LayoutList, Lightbulb, MessageSquare, Plus, Send, Sparkles, Trash2, X } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { useStore } from '../data/store'
 import { askGemini } from '../lib/gemini'
@@ -13,7 +13,7 @@ const WEBBY_SYSTEM = `You are Webby, a cheerful, uplifting and supportive AI ass
 
 export function FloatingMenu() {
   const { pathname } = useLocation()
-  const { db, sendMessage, toggleTask } = useStore()
+  const { db, sendMessage, toggleTask, addTask, removeTask } = useStore()
   const [menuOpen, setMenuOpen] = useState(false)
   const [mode, setMode] = useState<Mode>(null)
   const [chatActive, setChatActive] = useState(db.chatThreads[0]?.id ?? '')
@@ -26,6 +26,9 @@ export function FloatingMenu() {
   const [webbyInput, setWebbyInput] = useState('')
   const [webbyBusy, setWebbyBusy] = useState(false)
   const webbyFeedRef = useRef<HTMLDivElement>(null)
+
+  const [addingTask, setAddingTask] = useState(false)
+  const [taskTitle, setTaskTitle] = useState('')
 
   const chatThread = db.chatThreads.find(c => c.id === chatActive) ?? db.chatThreads[0]
 
@@ -71,6 +74,14 @@ export function FloatingMenu() {
     const prompt = webbyInput.trim()
     setWebbyInput('')
     void askWebby(prompt)
+  }
+
+  const submitTask = (e: FormEvent) => {
+    e.preventDefault()
+    if (!taskTitle.trim()) return
+    addTask({ title: taskTitle.trim(), priority: 'medium', due: 'Today', done: false, assignee: '' })
+    setTaskTitle('')
+    setAddingTask(false)
   }
 
   // Quick action prompts built from live data.
@@ -173,14 +184,22 @@ export function FloatingMenu() {
               <div className="text-[13px] font-semibold">Tasks</div>
               <div className="text-[10.5px] text-muted">{db.tasks.filter(t => !t.done).length} pending</div>
             </div>
-            <Button size="icon" className="ml-auto" onClick={() => setMode(null)} aria-label="Close tasks"><X size={15} /></Button>
+            <Button size="icon" className="ml-auto" onClick={() => { setAddingTask(v => !v); setTaskTitle('') }} aria-label="Add task"><Plus size={15} /></Button>
+            <Button size="icon" onClick={() => setMode(null)} aria-label="Close tasks"><X size={15} /></Button>
           </div>
+          {addingTask && (
+            <form onSubmit={submitTask} className="flex gap-2 border-b border-line p-3">
+              <input className="input h-9 flex-1 text-xs" autoFocus value={taskTitle} onChange={e => setTaskTitle(e.target.value)} placeholder="New task title..." />
+              <Button variant="accent" size="icon" type="submit" aria-label="Add task"><Plus size={15} /></Button>
+            </form>
+          )}
           <div className="flex-1 overflow-y-auto">
             {db.tasks.length ? db.tasks.slice(0, 8).map(t => (
-              <label key={t.id} className="flex cursor-pointer items-center gap-2.5 border-b border-line px-4 py-2.5 last:border-0 hover:bg-volt/[0.06]">
+              <div key={t.id} className="flex items-center gap-2.5 border-b border-line px-4 py-2.5 last:border-0 hover:bg-volt/[0.06]">
                 <input type="checkbox" className="checkbox" checked={t.done} onChange={() => toggleTask(t.id)} />
-                <span className={`text-[12px] ${t.done ? 'text-muted2 line-through' : ''}`}>{t.title}</span>
-              </label>
+                <span className={`flex-1 text-[12px] ${t.done ? 'text-muted2 line-through' : ''}`}>{t.title}</span>
+                <button className="text-muted hover:text-bad" onClick={() => removeTask(t.id)} aria-label="Delete task"><Trash2 size={13} /></button>
+              </div>
             )) : <div className="px-4 py-8 text-center text-[11px] text-muted">No tasks yet.</div>}
           </div>
         </div>
