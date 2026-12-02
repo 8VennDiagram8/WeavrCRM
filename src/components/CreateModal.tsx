@@ -28,12 +28,19 @@ export function CreateModal({ kind, onClose }: { kind: CreateKind | null; onClos
     e.preventDefault()
     const fd = new FormData(e.currentTarget)
     const str = (key: string) => String(fd.get(key) ?? '')
+    const list = (key: string) => str(key).split(',').map(s => s.trim()).filter(Boolean)
+    const billing = str('billing').split('\n').map(line => line.trim()).filter(Boolean).map((line, i) => {
+      const [date = '', amount = '0', ...rest] = line.split('|').map(s => s.trim())
+      return { id: `br-${Date.now()}-${i}`, date, amount: Number(amount) || 0, description: rest.join(' | ') }
+    })
 
     switch (kind) {
       case 'contact':
         store.addContact({
           name: str('name'), company: str('company'), email: str('email'),
           phone: str('phone'), status: str('status') as ContactStatus, tag: 'New',
+          address: str('address'), tags: list('tags'), notes: str('notes'),
+          assets: list('assets'), billingHistory: billing,
         })
         notify('Contact added successfully', 'good')
         navigate('/contacts')
@@ -92,7 +99,12 @@ export function CreateModal({ kind, onClose }: { kind: CreateKind | null; onClos
         <Field label="Company"><input className="input" name="company" required /></Field>
         <Field label="Email address"><input className="input" name="email" type="email" /></Field>
         <Field label="Phone"><input className="input" name="phone" /></Field>
+        <Field label="Address"><input className="input" name="address" /></Field>
+        <Field label="Tags (comma separated)"><input className="input" name="tags" /></Field>
         <Field label="Status"><select className="input" name="status">{CONTACT_STATUSES.map(s => <option key={s}>{s}</option>)}</select></Field>
+        <Field label="Assets (comma separated)"><input className="input" name="assets" /></Field>
+        <Field label="Notes"><textarea className="input" name="notes" rows={3} /></Field>
+        <Field label="Billing history (one per line: date | amount | description)"><textarea className="input" name="billing" rows={3} /></Field>
       </>
       case 'task': return <>
         <Field label="Task title"><input className="input" name="title" required placeholder="What needs to be done?" /></Field>

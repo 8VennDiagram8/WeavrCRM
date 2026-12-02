@@ -22,7 +22,12 @@ type Row = Record<string, any>
 type Loader = { key: keyof DBShape; table: string; map: (r: Row) => unknown }
 
 const loaders: Loader[] = [
-  { key: 'contacts', table: 'contacts', map: r => ({ id: r.id, name: r.name, company: r.company, email: r.email, phone: r.phone, status: r.status, tag: r.tag }) },
+  { key: 'contacts', table: 'contacts', map: r => ({
+    id: r.id, name: r.name, company: r.company, email: r.email, phone: r.phone,
+    status: r.status, tag: r.tag, address: r.address || '', notes: r.notes || '',
+    tags: Array.isArray(r.tags) ? r.tags : [], assets: Array.isArray(r.assets) ? r.assets : [],
+    billingHistory: Array.isArray(r.billing_history) ? r.billing_history : [],
+  }) },
   { key: 'leads', table: 'leads', map: r => ({ id: r.id, name: r.name, company: r.company, value: Number(r.value), stage: r.stage, owner: r.owner }) },
   { key: 'tasks', table: 'tasks', map: r => ({ id: r.id, title: r.title, priority: r.priority, due: r.due, done: r.done, assignee: r.assignee, value: Number(r.value) || 0, customer: r.customer || '' }) },
   { key: 'inbox', table: 'inbox_messages', map: r => ({ id: r.id, from: r.sender, subject: r.subject, preview: r.preview, body: r.body, time: r.time, unread: r.unread, category: r.category || 'Inbox' }) },

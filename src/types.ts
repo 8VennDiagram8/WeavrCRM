@@ -6,6 +6,13 @@ export type PageId =
   | 'home' | 'inbox' | 'dashboard' | 'tasks' | 'chat' | 'training'
   | 'contacts' | 'leads' | 'appointments' | 'reports' | 'budgets' | 'settings'
 
+export interface BillingRecord {
+  id: ID
+  date: string
+  amount: number
+  description: string
+}
+
 export interface Contact {
   id: ID
   name: string
@@ -14,6 +21,11 @@ export interface Contact {
   phone: string
   status: ContactStatus
   tag: string
+  address: string
+  tags: string[]
+  notes: string
+  assets: string[]
+  billingHistory: BillingRecord[]
 }
 
 export interface Lead {

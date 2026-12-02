@@ -9,6 +9,11 @@ create table if not exists public.contacts (
   phone text default '',
   status text default 'Lead',
   tag text default 'New',
+  address text default '',
+  tags jsonb not null default '[]'::jsonb,
+  notes text default '',
+  assets jsonb not null default '[]'::jsonb,
+  billing_history jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now()
 );
 

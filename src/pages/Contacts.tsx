@@ -1,16 +1,18 @@
 import { useMemo, useState } from 'react'
-import { Download, Search, Trash2, UserPlus } from 'lucide-react'
+import { Download, Eye, Search, Trash2, UserPlus } from 'lucide-react'
 import { useStore } from '../data/store'
 import { useToast } from '../components/Toast'
-import { Avatar, Button, Card, CardHead, PageHead, Tag, statusTone } from '../components/ui'
+import { Avatar, Button, Card, CardHead, Empty, Modal, PageHead, Tag, statusTone } from '../components/ui'
 import { CreateModal, type CreateKind } from '../components/CreateModal'
-import { downloadCSV } from '../lib/utils'
+import { downloadCSV, money } from '../lib/utils'
+import type { Contact } from '../types'
 
 export function Contacts() {
   const { db, removeContact } = useStore()
   const { notify } = useToast()
   const [query, setQuery] = useState('')
   const [adding, setAdding] = useState<CreateKind | null>(null)
+  const [viewing, setViewing] = useState<Contact | null>(null)
 
   const list = useMemo(() => {
     const q = query.toLowerCase()
@@ -61,7 +63,10 @@ export function Contacts() {
                   <td className="px-5 py-3 text-[12.5px] text-muted">{c.phone}</td>
                   <td className="px-5 py-3"><Tag tone={statusTone(c.status)}>{c.status}</Tag></td>
                   <td className="px-5 py-3">
-                    <button className="rounded-md border border-line p-1.5 text-muted hover:text-bad" onClick={() => { removeContact(c.id); notify('Contact removed') }} aria-label="Delete contact"><Trash2 size={13} /></button>
+                    <div className="flex items-center gap-2">
+                      <button className="rounded-md border border-line p-1.5 text-muted hover:text-volt" onClick={() => setViewing(c)} aria-label="View contact"><Eye size={13} /></button>
+                      <button className="rounded-md border border-line p-1.5 text-muted hover:text-bad" onClick={() => { removeContact(c.id); notify('Contact removed') }} aria-label="Delete contact"><Trash2 size={13} /></button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -70,6 +75,54 @@ export function Contacts() {
           {!list.length && <div className="px-5 py-10 text-center text-xs text-muted">No contacts match “{query}”.</div>}
         </div>
       </Card>
+
+      {viewing && (
+        <Modal title={viewing.name} onClose={() => setViewing(null)} wide>
+          <div className="flex items-center gap-3 border-b border-line pb-4">
+            <Avatar name={viewing.name} size={46} />
+            <div>
+              <div className="text-[13px] font-semibold">{viewing.company}</div>
+              <div className="text-[11px] text-muted">{viewing.email} · {viewing.phone}</div>
+            </div>
+            <div className="ml-auto"><Tag tone={statusTone(viewing.status)}>{viewing.status}</Tag></div>
+          </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-muted2">Address</div>
+              <div className="mt-1 text-[12.5px]">{viewing.address || '—'}</div>
+            </div>
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-muted2">Tags</div>
+              <div className="mt-1 flex flex-wrap gap-1.5">{viewing.tags.length ? viewing.tags.map(t => <Tag key={t} tone="gray">{t}</Tag>) : '—'}</div>
+            </div>
+            <div className="sm:col-span-2">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-muted2">Assets</div>
+              <div className="mt-1 flex flex-wrap gap-1.5">{viewing.assets.length ? viewing.assets.map(a => <Tag key={a} tone="blue">{a}</Tag>) : '—'}</div>
+            </div>
+            <div className="sm:col-span-2">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-muted2">Notes</div>
+              <div className="mt-1 whitespace-pre-wrap text-[12.5px]">{viewing.notes || '—'}</div>
+            </div>
+          </div>
+          <div className="mt-5 border-t border-line pt-4">
+            <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-muted2">Billing history</div>
+            {viewing.billingHistory.length ? (
+              <table className="w-full">
+                <thead><tr className="border-b border-line text-left text-[10px] text-muted2"><th className="py-2">Date</th><th>Description</th><th className="text-right">Amount</th></tr></thead>
+                <tbody>
+                  {viewing.billingHistory.map(b => (
+                    <tr key={b.id} className="border-b border-line last:border-0 text-[12px]">
+                      <td className="py-2 text-muted">{b.date || '—'}</td>
+                      <td>{b.description || '—'}</td>
+                      <td className="text-right font-semibold text-volt">{money(b.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : <Empty>No billing records.</Empty>}
+          </div>
+        </Modal>
+      )}
 
       <CreateModal kind={adding} onClose={() => setAdding(null)} />
     </div>
