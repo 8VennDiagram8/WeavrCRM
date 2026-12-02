@@ -79,7 +79,7 @@ export function FloatingMenu() {
   const submitTask = (e: FormEvent) => {
     e.preventDefault()
     if (!taskTitle.trim()) return
-    addTask({ title: taskTitle.trim(), priority: 'medium', due: 'Today', done: false, assignee: '' })
+    addTask({ title: taskTitle.trim(), priority: 'medium', due: 'Today', done: false, assignee: '', value: 0, customer: '' })
     setTaskTitle('')
     setAddingTask(false)
   }

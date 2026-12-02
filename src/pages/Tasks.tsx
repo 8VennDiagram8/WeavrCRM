@@ -2,8 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Check, Clock, Filter, ListChecks, Plus, Trash2, TrendingUp } from 'lucide-react'
 import { useStore } from '../data/store'
 import { useToast } from '../components/Toast'
-import { Button, Card, CardHead, Empty, Field, Modal, PageHead, StatCard } from '../components/ui'
-import { PRIORITIES } from '../lib/utils'
+import { Button, Card, CardHead, Empty, Field, Modal, PageHead, StatCard, Tag } from '../components/ui'
+import { money, PRIORITIES } from '../lib/utils'
 import type { Priority, Task } from '../types'
 
 export function Tasks() {
@@ -14,33 +14,44 @@ export function Tasks() {
   const [priority, setPriority] = useState<Priority>('medium')
   const [due, setDue] = useState('Today')
   const [assignee, setAssignee] = useState('')
+  const [value, setValue] = useState('')
+  const [customer, setCustomer] = useState('')
 
   const pending = db.tasks.filter(t => !t.done)
   const done = db.tasks.filter(t => t.done)
+  const sorted = [...pending, ...done]
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return
-    addTask({ title: title.trim(), priority, due, done: false, assignee: assignee.trim() })
+    addTask({
+      title: title.trim(), priority, due, done: false, assignee: assignee.trim(),
+      value: Number(value) || 0, customer: customer.trim(),
+    })
     notify('Task created', 'good')
-    setTitle(''); setAssignee(''); setAdding(false)
+    setTitle(''); setAssignee(''); setValue(''); setCustomer(''); setAdding(false)
   }
 
   const row = (t: Task) => (
-    <div key={t.id} className="flex items-center gap-3 border-b border-line px-5 py-3 last:border-0 hover:bg-volt/[0.06]">
-      <input type="checkbox" className="checkbox" checked={t.done} onChange={() => toggleTask(t.id)} />
-      <span className={`text-[12.5px] ${t.done ? 'text-muted2 line-through' : ''}`}>{t.title}</span>
-      <span className="ml-auto flex items-center gap-2.5">
-        <span className="hidden text-[10.5px] text-muted sm:inline">{t.assignee}</span>
-        <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${t.priority === 'high' ? 'bg-bad/10 text-bad' : t.priority === 'medium' ? 'bg-warn/10 text-warn' : 'bg-panel3 text-muted'}`}>{t.priority}</span>
-        <span className="flex items-center gap-1 text-[10.5px] text-muted"><Clock size={12} /> {t.due}</span>
-        <button
-          className="rounded-md border border-line p-1 text-muted hover:text-bad"
-          onClick={e => { e.preventDefault(); removeTask(t.id); notify('Task deleted') }}
-          aria-label="Delete task"
-        ><Trash2 size={13} /></button>
-      </span>
-    </div>
+    <tr key={t.id} className="border-b border-line last:border-0 hover:bg-volt/[0.06]">
+      <td className="px-5 py-3">
+        <div className="flex items-center gap-3">
+          <input type="checkbox" className="checkbox" checked={t.done} onChange={() => toggleTask(t.id)} aria-label={`Complete ${t.title}`} />
+          <div className="min-w-0">
+            <div className={`text-[12.5px] font-semibold ${t.done ? 'text-muted2 line-through' : ''}`}>{t.title}</div>
+            {t.assignee && <div className="text-[10.5px] text-muted">{t.assignee}</div>}
+          </div>
+          <button className="ml-auto text-muted hover:text-bad" onClick={() => { removeTask(t.id); notify('Task deleted') }} aria-label="Delete task"><Trash2 size={13} /></button>
+        </div>
+      </td>
+      <td className="px-5 py-3 text-[12.5px] font-bold text-volt">{money(t.value)}</td>
+      <td className="px-5 py-3 text-[12.5px]">{t.customer || '—'}</td>
+      <td className="px-5 py-3"><Tag tone={t.done ? 'green' : 'blue'}>{t.done ? 'Completed' : 'Pending'}</Tag></td>
+      <td className="px-5 py-3 text-[12.5px]"><span className="flex items-center gap-1.5 text-muted"><Clock size={12} /> {t.due}</span></td>
+      <td className="px-5 py-3">
+        <span className={`rounded px-2 py-0.5 text-[10px] font-bold ${t.priority === 'high' ? 'bg-bad/10 text-bad' : t.priority === 'medium' ? 'bg-warn/10 text-warn' : 'bg-panel3 text-muted'}`}>{t.priority}</span>
+      </td>
+    </tr>
   )
 
   return (
@@ -62,11 +73,19 @@ export function Tasks() {
       </div>
 
       <Card className="overflow-hidden">
-        <CardHead title="My tasks" subtitle="Organize and track your work" />
-        <div className="px-5 pb-2 pt-4 text-[11px] font-bold uppercase tracking-wider text-muted">Pending ({pending.length})</div>
-        <div>{pending.length ? pending.map(row) : <Empty>No pending tasks. Great work!</Empty>}</div>
-        <div className="px-5 pb-2 pt-4 text-[11px] font-bold uppercase tracking-wider text-muted">Completed ({done.length})</div>
-        <div>{done.length ? done.map(row) : <Empty>No completed tasks yet.</Empty>}</div>
+        <CardHead title="My tasks" subtitle="Organize and track your work" right={<Tag tone="green">{money(db.tasks.reduce((s, t) => s + t.value, 0))} total</Tag>} />
+        {sorted.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-line text-left text-[10px] font-bold uppercase tracking-wider text-muted2">
+                  {['Name', 'Value (USD)', 'Customer', 'Status', 'Due Date', 'Priority'].map(h => <th key={h} className="whitespace-nowrap px-5 py-3">{h}</th>)}
+                </tr>
+              </thead>
+              <tbody>{sorted.map(row)}</tbody>
+            </table>
+          </div>
+        ) : <Empty>No tasks yet. Create one to get started.</Empty>}
       </Card>
 
       {adding && (
@@ -80,6 +99,10 @@ export function Tasks() {
             <div className="grid grid-cols-2 gap-3">
               <Field label="Priority"><select className="input" value={priority} onChange={e => setPriority(e.target.value as Priority)}>{PRIORITIES.map(p => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}</select></Field>
               <Field label="Due"><select className="input" value={due} onChange={e => setDue(e.target.value)}><option>Today</option><option>Tomorrow</option><option>This week</option></select></Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Value (USD)"><input className="input" type="number" min="0" value={value} onChange={e => setValue(e.target.value)} /></Field>
+              <Field label="Customer"><input className="input" value={customer} onChange={e => setCustomer(e.target.value)} /></Field>
             </div>
             <Field label="Assignee (optional)"><input className="input" value={assignee} onChange={e => setAssignee(e.target.value)} /></Field>
           </form>

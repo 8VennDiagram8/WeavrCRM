@@ -42,6 +42,7 @@ export function CreateModal({ kind, onClose }: { kind: CreateKind | null; onClos
         store.addTask({
           title: str('title'), priority: str('priority') as Priority,
           due: str('due'), done: false, assignee: str('assignee'),
+          value: Number(str('value')) || 0, customer: str('customer'),
         })
         notify('Task created', 'good')
         navigate('/tasks')
@@ -100,6 +101,10 @@ export function CreateModal({ kind, onClose }: { kind: CreateKind | null; onClos
           <Field label="Due"><select className="input" name="due"><option>Today</option><option>Tomorrow</option><option>This week</option></select></Field>
         </div>
         <Field label="Assignee (optional)"><input className="input" name="assignee" /></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Value (USD)"><input className="input" name="value" type="number" min="0" defaultValue={0} /></Field>
+          <Field label="Customer"><input className="input" name="customer" /></Field>
+        </div>
       </>
       case 'deal': return <>
         <Field label="Contact name"><input className="input" name="name" required /></Field>

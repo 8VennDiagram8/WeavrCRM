@@ -32,6 +32,8 @@ export interface Task {
   due: string
   done: boolean
   assignee: string
+  value: number
+  customer: string
 }
 
 export type MailCategory = 'Inbox' | 'Work' | 'Personal' | 'Updates'

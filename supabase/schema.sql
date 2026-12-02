@@ -29,6 +29,8 @@ create table if not exists public.tasks (
   due text default 'Today',
   done boolean not null default false,
   assignee text default '',
+  value numeric not null default 0,
+  customer text default '',
   created_at timestamptz not null default now()
 );
 
