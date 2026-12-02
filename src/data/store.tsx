@@ -4,7 +4,7 @@ import { emptyDB } from './empty'
 import { supabase } from '../lib/supabase'
 import { uid } from '../lib/utils'
 import type {
-  Appointment, Assignment, AssignmentStatus, Budget, Contact, Curriculum, DBShape, Feedback, FeedbackStatus, ID, Lead, Lesson, Mail, MailCategory, Member, ProcessLog, Service, Stage, Task, TrainingCategory, Vendor,
+  Appointment, Assignment, AssignmentStatus, Budget, Contact, Curriculum, DBShape, Feedback, FeedbackStatus, ID, Lead, LeadRequest, Lesson, Mail, MailCategory, Member, ProcessLog, Quote, QuoteStatus, RequestStatus, Service, Stage, Task, TrainingCategory, Vendor,
 } from '../types'
 import type { ChatThread } from '../types'
 
@@ -45,6 +45,8 @@ const loaders: Loader[] = [
   { key: 'lessons', table: 'lessons', map: r => ({ id: r.id, title: r.title, course: r.course, duration: r.duration, completed: r.completed }) },
   { key: 'categories', table: 'training_categories', map: r => ({ id: r.id, name: r.name, description: r.description }) },
   { key: 'assignments', table: 'assignments', map: r => ({ id: r.id, title: r.title, member: r.member, due: r.due, status: r.status }) },
+  { key: 'requests', table: 'lead_requests', map: r => ({ id: r.id, name: r.name, contact: r.contact, status: r.status, source: r.source, date: r.date }) },
+  { key: 'quotes', table: 'quotes', map: r => ({ id: r.id, name: r.name, contact: r.contact, status: r.status, value: Number(r.value), date: r.date }) },
 ]
 
 function push(table: string, row: Row) {
@@ -108,6 +110,12 @@ interface StoreValue {
   addAssignment: (input: Omit<Assignment, 'id'>) => void
   setAssignmentStatus: (id: ID, status: AssignmentStatus) => void
   removeAssignment: (id: ID) => void
+  addRequest: (input: Omit<LeadRequest, 'id'>) => void
+  setRequestStatus: (id: ID, status: RequestStatus) => void
+  removeRequest: (id: ID) => void
+  addQuote: (input: Omit<Quote, 'id'>) => void
+  setQuoteStatus: (id: ID, status: QuoteStatus) => void
+  removeQuote: (id: ID) => void
 }
 
 const StoreContext = createContext<StoreValue | null>(null)
@@ -384,6 +392,38 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     drop('assignments', id)
   }
 
+  const addRequest = (input: Omit<LeadRequest, 'id'>) => {
+    const row: LeadRequest = { id: uid(), ...input }
+    setDb({ ...db, requests: [...db.requests, row] })
+    push('lead_requests', row)
+  }
+  const setRequestStatus = (id: ID, status: RequestStatus) => {
+    const next = db.requests.map(r => r.id === id ? { ...r, status } : r)
+    setDb({ ...db, requests: next })
+    const updated = next.find(r => r.id === id)
+    if (updated) push('lead_requests', updated)
+  }
+  const removeRequest = (id: ID) => {
+    setDb({ ...db, requests: db.requests.filter(r => r.id !== id) })
+    drop('lead_requests', id)
+  }
+
+  const addQuote = (input: Omit<Quote, 'id'>) => {
+    const row: Quote = { id: uid(), ...input }
+    setDb({ ...db, quotes: [...db.quotes, row] })
+    push('quotes', row)
+  }
+  const setQuoteStatus = (id: ID, status: QuoteStatus) => {
+    const next = db.quotes.map(q => q.id === id ? { ...q, status } : q)
+    setDb({ ...db, quotes: next })
+    const updated = next.find(q => q.id === id)
+    if (updated) push('quotes', updated)
+  }
+  const removeQuote = (id: ID) => {
+    setDb({ ...db, quotes: db.quotes.filter(q => q.id !== id) })
+    drop('quotes', id)
+  }
+
   const value: StoreValue = {
     db, loading, source: authenticated ? 'supabase' : 'local',
     addContact, removeContact, addTask, toggleTask, removeTask,
@@ -395,6 +435,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addVendor, removeVendor, addService, removeService,
     addCurriculum, removeCurriculum, addLesson, toggleLesson, removeLesson,
     addCategory, removeCategory, addAssignment, setAssignmentStatus, removeAssignment,
+    addRequest, setRequestStatus, removeRequest, addQuote, setQuoteStatus, removeQuote,
   }
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

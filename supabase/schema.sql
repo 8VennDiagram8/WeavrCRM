@@ -184,6 +184,26 @@ create table if not exists public.assignments (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.lead_requests (
+  id text primary key,
+  name text not null,
+  contact text default '',
+  status text default 'New',
+  source text default '',
+  date text default '',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.quotes (
+  id text primary key,
+  name text not null,
+  contact text default '',
+  status text default 'Draft',
+  value numeric not null default 0,
+  date text default '',
+  created_at timestamptz not null default now()
+);
+
 -- Row Level Security — only signed-in users can read or write workspace data.
 -- This is a single shared workspace. For multi-tenant use, add a user_id column
 -- to each table and scope policies with using (user_id = auth.uid()).
@@ -195,7 +215,8 @@ begin
     'contacts', 'leads', 'tasks', 'inbox_messages', 'chat_threads',
     'appointments', 'notifications', 'training_courses', 'budgets',
     'workspace_members', 'user_feedback', 'process_logs', 'vendors', 'services',
-    'curricula', 'lessons', 'training_categories', 'assignments'
+    'curricula', 'lessons', 'training_categories', 'assignments',
+    'lead_requests', 'quotes'
   ] loop
     execute format('alter table public.%I enable row level security', t);
     execute format(

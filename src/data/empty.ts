@@ -21,4 +21,6 @@ export const emptyDB = (): DBShape => ({
   lessons: [],
   categories: [],
   assignments: [],
+  requests: [],
+  quotes: [],
 })

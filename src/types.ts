@@ -186,6 +186,27 @@ export interface Assignment {
   status: AssignmentStatus
 }
 
+export type RequestStatus = 'New' | 'Contacted' | 'Converted' | 'Closed'
+export type QuoteStatus = 'Draft' | 'Sent' | 'Accepted' | 'Rejected'
+
+export interface LeadRequest {
+  id: ID
+  name: string
+  contact: string
+  status: RequestStatus
+  source: string
+  date: string
+}
+
+export interface Quote {
+  id: ID
+  name: string
+  contact: string
+  status: QuoteStatus
+  value: number
+  date: string
+}
+
 export interface DBShape {
   contacts: Contact[]
   leads: Lead[]
@@ -206,4 +227,6 @@ export interface DBShape {
   lessons: Lesson[]
   categories: TrainingCategory[]
   assignments: Assignment[]
+  requests: LeadRequest[]
+  quotes: Quote[]
 }
