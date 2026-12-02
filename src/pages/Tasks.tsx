@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Check, Clock, Filter, ListChecks, Plus, Trash2, TrendingUp } from 'lucide-react'
+import { Check, ChevronDown, Clock, Filter, ListChecks, Plus, Trash2, TrendingUp } from 'lucide-react'
 import { useStore } from '../data/store'
 import { useToast } from '../components/Toast'
 import { Button, Card, CardHead, Empty, Field, Modal, PageHead, StatCard, Tag } from '../components/ui'
@@ -16,10 +16,10 @@ export function Tasks() {
   const [assignee, setAssignee] = useState('')
   const [value, setValue] = useState('')
   const [customer, setCustomer] = useState('')
+  const [completedOpen, setCompletedOpen] = useState(false)
 
   const pending = db.tasks.filter(t => !t.done)
   const done = db.tasks.filter(t => t.done)
-  const sorted = [...pending, ...done]
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -54,6 +54,19 @@ export function Tasks() {
     </tr>
   )
 
+  const table = (items: Task[], empty: string) => items.length ? (
+    <div className="overflow-x-auto">
+      <table className="w-full">
+        <thead>
+          <tr className="border-b border-line text-left text-[10px] font-bold uppercase tracking-wider text-muted2">
+            {['Name', 'Value (USD)', 'Customer', 'Status', 'Due Date', 'Priority'].map(h => <th key={h} className="whitespace-nowrap px-5 py-3">{h}</th>)}
+          </tr>
+        </thead>
+        <tbody>{items.map(row)}</tbody>
+      </table>
+    </div>
+  ) : <Empty>{empty}</Empty>
+
   return (
     <div className="animate-rise">
       <PageHead
@@ -74,18 +87,18 @@ export function Tasks() {
 
       <Card className="overflow-hidden">
         <CardHead title="My tasks" subtitle="Organize and track your work" right={<Tag tone="green">{money(db.tasks.reduce((s, t) => s + t.value, 0))} total</Tag>} />
-        {sorted.length ? (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-line text-left text-[10px] font-bold uppercase tracking-wider text-muted2">
-                  {['Name', 'Value (USD)', 'Customer', 'Status', 'Due Date', 'Priority'].map(h => <th key={h} className="whitespace-nowrap px-5 py-3">{h}</th>)}
-                </tr>
-              </thead>
-              <tbody>{sorted.map(row)}</tbody>
-            </table>
-          </div>
-        ) : <Empty>No tasks yet. Create one to get started.</Empty>}
+        {table(pending, 'No pending tasks. Great work!')}
+
+        <button
+          onClick={() => setCompletedOpen(v => !v)}
+          className="flex w-full items-center gap-2 border-t border-line px-5 py-3 text-left text-[12px] font-semibold text-ink2 transition-colors hover:bg-volt/[0.06]"
+          aria-expanded={completedOpen}
+        >
+          <ChevronDown size={16} className={`transition-transform ${completedOpen ? '' : '-rotate-90'}`} />
+          Completed ({done.length})
+          <span className="ml-auto text-[11px] font-normal text-muted">{completedOpen ? 'Hide' : 'Show'}</span>
+        </button>
+        {completedOpen && table(done, 'No completed tasks yet.')}
       </Card>
 
       {adding && (
