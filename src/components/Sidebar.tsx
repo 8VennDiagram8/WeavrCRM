@@ -1,12 +1,13 @@
 import {
   BarChart3, CalendarDays, ChevronRight, GraduationCap, Home,
   Inbox, LayoutDashboard, LayoutGrid, ListChecks, LogOut, MessageSquareText, MessagesSquare,
-  Lightbulb, Settings, Target, UserRound, Users, UsersRound, Wallet, X, type LucideIcon,
+  Lightbulb, Settings, ShieldCheck, Target, UserRound, Users, UsersRound, Wallet, X, type LucideIcon,
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { useLogout } from '../auth/useLogout'
 import { useStore } from '../data/store'
+import { useIsAdmin } from '../lib/admin'
 import { cx, NAV } from '../lib/utils'
 
 const ICONS: Record<string, LucideIcon> = {
@@ -15,6 +16,7 @@ const ICONS: Record<string, LucideIcon> = {
   target: Target, 'calendar-days': CalendarDays, 'chart-no-axes-column-increasing': BarChart3,
   wallet: Wallet, settings: Settings, 'layout-dashboard': LayoutDashboard,
   'users-round': UsersRound, 'message-square-text': MessageSquareText,
+  'shield-check': ShieldCheck,
 }
 
 export function BrandMark() {
@@ -30,6 +32,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   const { pathname } = useLocation()
   const { db } = useStore()
   const { email } = useAuth()
+  const isAdmin = useIsAdmin()
   const logout = useLogout()
   const route = pathname.replace('/', '') || 'home'
   const badges: Record<string, number> = {
@@ -57,7 +60,8 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
 
       <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-3.5" aria-label="Main navigation">
         {NAV.map((group, gi) => {
-          const items = group.items.filter(item => db.navVisibility[item.id] !== false)
+          const items = group.items.filter(item =>
+            db.navVisibility[item.id] !== false && (item.id !== 'admin' || isAdmin))
           if (!items.length) return null
           return (
           <div key={gi} className="mb-4">
@@ -105,6 +109,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           <span className="min-w-0 leading-tight">
             <span className="block text-xs font-semibold">Your account</span>
             <span className="block max-w-[150px] truncate text-[10.5px] text-muted">{email ?? 'Open settings'}</span>
+            {isAdmin && <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wide text-volt">Administrator</span>}
           </span>
           <ChevronRight size={16} className="ml-auto rotate-90 text-muted" />
         </button>

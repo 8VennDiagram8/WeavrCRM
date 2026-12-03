@@ -56,6 +56,8 @@ create table if not exists public.chat_threads (
   name text not null,
   status text default 'online',
   messages jsonb not null default '[]'::jsonb,
+  -- Email of the member who started the conversation (used by admin controls).
+  owner_email text default '',
   updated_at timestamptz not null default now()
 );
 
@@ -108,6 +110,20 @@ create table if not exists public.workspace_members (
   active boolean not null default true,
   created_at timestamptz not null default now()
 );
+
+-- Backfill for databases created before chat ownership was tracked.
+alter table public.chat_threads add column if not exists owner_email text default '';
+
+-- Workspace administrator. Privileges are keyed off this email in the app
+-- (src/lib/admin.ts) as well as the role label here; keep both in sync.
+insert into public.workspace_members (id, name, email, role, active)
+values ('member-venjrd@gmail.com', 'venjrd', 'venjrd@gmail.com', 'Admin', true)
+on conflict (id) do update
+  set role = 'Admin', active = true, name = excluded.name, email = excluded.email;
+
+update public.workspace_members
+set role = 'Admin'
+where lower(email) = 'venjrd@gmail.com';
 
 create table if not exists public.user_feedback (
   id text primary key,

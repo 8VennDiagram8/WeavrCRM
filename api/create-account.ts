@@ -3,6 +3,10 @@ import { createClient } from '@supabase/supabase-js'
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || ''
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+const ADMIN_EMAILS = (process.env.ADMIN_EMAIL || process.env.VITE_ADMIN_EMAIL || 'venjrd@gmail.com')
+  .split(',')
+  .map(email => email.trim().toLowerCase())
+  .filter(Boolean)
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
@@ -51,7 +55,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     id: `member-${email}`,
     name: email.split('@')[0],
     email,
-    role: 'Member',
+    role: ADMIN_EMAILS.includes(email.trim().toLowerCase()) ? 'Admin' : 'Member',
     active: true,
   }, { onConflict: 'id' })
 

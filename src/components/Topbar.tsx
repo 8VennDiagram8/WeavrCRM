@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Bell, CalendarDays, ChevronDown, LogOut, Mail, Menu, Moon, Plus, Search,
-  Settings, Sun, Target, UserPlus, UserRound, ListChecks, Wallet, type LucideIcon,
+  Settings, ShieldCheck, Sun, Target, UserPlus, UserRound, ListChecks, Wallet, type LucideIcon,
 } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { useLogout } from '../auth/useLogout'
 import { useStore } from '../data/store'
+import { useIsAdmin } from '../lib/admin'
 import { money, PAGE_META } from '../lib/utils'
 import { useToast } from './Toast'
 import { Button, Modal, Tag } from './ui'
@@ -26,6 +27,7 @@ export function Topbar({ onMenu, theme, onToggleTheme }: { onMenu: () => void; t
   const { db, clearNotifications } = useStore()
   const { notify } = useToast()
   const { email } = useAuth()
+  const isAdmin = useIsAdmin()
   const logout = useLogout()
   const [quickOpen, setQuickOpen] = useState(false)
   const [userOpen, setUserOpen] = useState(false)
@@ -162,7 +164,16 @@ export function Topbar({ onMenu, theme, onToggleTheme }: { onMenu: () => void; t
                 <div className="border-b border-line px-2 pb-3 pt-2">
                   <div className="text-[11px] text-muted">Signed in as</div>
                   <div className="truncate text-[12.5px] font-semibold">{email ?? 'Local workspace'}</div>
+                  {isAdmin && <div className="mt-1 text-[10px] font-bold uppercase tracking-wide text-volt">Administrator · full access</div>}
                 </div>
+                {isAdmin && (
+                  <button
+                    className="mt-1 flex w-full items-center gap-2.5 rounded-[9px] px-2 py-2 text-left text-[12.5px] text-volt-hi hover:bg-volt/[0.08]"
+                    onClick={() => { navigate('/admin'); setUserOpen(false) }}
+                  >
+                    <ShieldCheck size={15} /> Admin Control
+                  </button>
+                )}
                 <button
                   className="mt-1 flex w-full items-center gap-2.5 rounded-[9px] px-2 py-2 text-left text-[12.5px] text-ink2 hover:bg-volt/[0.08]"
                   onClick={() => { navigate('/settings'); setUserOpen(false) }}

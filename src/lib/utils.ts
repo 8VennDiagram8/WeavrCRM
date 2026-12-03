@@ -75,6 +75,7 @@ export const NAV = [
     { id: 'founder-dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
     { id: 'all-users', label: 'All Users', icon: 'users-round' },
     { id: 'user-feedback', label: 'User Feedback', icon: 'message-square-text' },
+    { id: 'admin', label: 'Admin Control', icon: 'shield-check' },
   ] },
 ] as const
 
@@ -95,4 +96,5 @@ export const PAGE_META: Record<string, { title: string; subtitle: string }> = {
   'founder-dashboard': { title: 'Dashboard', subtitle: 'Founder overview of your workspace' },
   'all-users': { title: 'All Users', subtitle: 'Manage workspace members' },
   'user-feedback': { title: 'User Feedback', subtitle: 'Listen to what your users are saying' },
+  admin: { title: 'Admin Control', subtitle: 'Full access to every member and record' },
 }

@@ -58,6 +58,14 @@ Without Supabase credentials, sign-in and sign-up are unavailable and the app wo
 
 > **Security note:** RLS currently grants all authenticated users access to one shared workspace. For multi-tenant use, add a `user_id` column to each table and scope the policies with `auth.uid()`.
 
+## Workspace admin
+
+`venjrd@gmail.com` is the workspace administrator. Admin privileges are keyed off the signed-in email (see [`src/lib/admin.ts`](src/lib/admin.ts)), not the editable `workspace_members.role` label, so members cannot promote themselves. The role label is still set to `Admin` for that email by `supabase/schema.sql` and by the signup API.
+
+Admins get an **Admin Control** page (sidebar → Founder → Admin Control, or the account menu) that lists every chat and every member-created record — contacts, deals, tasks, mail, appointments, feedback and more — with the creator/owner where available and a delete action. Non-admins are redirected away from `/admin` and can only delete chat threads they created; admins can delete anyone's.
+
+To change the admin, set `VITE_ADMIN_EMAIL` (browser) and `ADMIN_EMAIL` (signup API) to a comma-separated list of emails, update the seed in `supabase/schema.sql`, and re-run that file in the Supabase SQL editor.
+
 ## GitHub
 
 The repo is ready to push:
@@ -79,7 +87,7 @@ git push -u origin main
 
 ## Features
 
-- Sidebar: Home, Inbox, **Internal Ops** (Dashboard, Tasks, Team Chat, Training), **Field Ops** (Contacts, Leads, Appointments), **Admin** (Reports, Budgets, Settings), **Founder** (Dashboard, All Users, User Feedback)
+- Sidebar: Home, Inbox, **Internal Ops** (Dashboard, Tasks, Team Chat, Training), **Field Ops** (Contacts, Leads, Appointments), **Admin** (Reports, Budgets, Settings), **Founder** (Dashboard, All Users, User Feedback, Admin Control for admins only)
 - 12 responsive views with charts, tables, calendar, chat, kanban pipeline, and modals
 - Add/delete contacts, tasks, deals, appointments, workspace members, and feedback; toggle tasks; drag deals between stages; update feedback status; read/delete mail; send chat messages
 - Inbox buckets (Inbox, Work, Personal, Updates) with filters and recategorizing

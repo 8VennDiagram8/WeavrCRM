@@ -5,6 +5,7 @@ export type ContactStatus = 'Customer' | 'Lead' | 'Prospect'
 export type PageId =
   | 'home' | 'inbox' | 'dashboard' | 'tasks' | 'chat' | 'training'
   | 'contacts' | 'leads' | 'appointments' | 'reports' | 'budgets' | 'settings'
+  | 'admin'
 
 export interface BillingRecord {
   id: ID
@@ -74,6 +75,8 @@ export interface ChatThread {
   name: string
   status: 'online' | 'away'
   messages: ChatMessage[]
+  /** Email of the member who created the thread; empty for older/shared threads. */
+  ownerEmail?: string
 }
 
 export type AppointmentStatus = 'Scheduled' | 'In Progress' | 'Completed' | 'Cancelled'

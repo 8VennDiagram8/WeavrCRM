@@ -21,20 +21,23 @@ import { Account } from './pages/Account'
 import { FounderDashboard } from './pages/FounderDashboard'
 import { AllUsers } from './pages/AllUsers'
 import { UserFeedback } from './pages/UserFeedback'
+import { AdminControl } from './pages/AdminControl'
 import { SignInPage, SignUpPage } from './pages/Auth'
+import { useIsAdmin } from './lib/admin'
 
 const PAGES: Record<string, () => ReactNode> = {
   home: Home, inbox: Inbox, dashboard: Dashboard, tasks: Tasks,
   chat: Chat, training: Training, contacts: Contacts, leads: Leads,
   appointments: Appointments, reports: Reports, budgets: Budgets,
   'founder-dashboard': FounderDashboard, 'all-users': AllUsers, 'user-feedback': UserFeedback,
-  account: Account,
+  'admin': AdminControl, account: Account,
 }
 
 export default function App() {
   const { pathname } = useLocation()
   const route = pathname.replace('/', '') || 'home'
   const { mode, session, loading: authLoading, justSignedIn, dismissWelcome } = useAuth()
+  const isAdmin = useIsAdmin()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     localStorage.getItem('weavrcrm_theme') === 'light' ? 'light' : 'dark',
@@ -61,6 +64,7 @@ export default function App() {
   if (mode === 'supabase' && !session && !isAuthRoute) return <Navigate to="/signin" replace />
   if (session && isAuthRoute) return <Navigate to="/" replace />
   if (isAuthRoute) return route === 'signup' ? <SignUpPage /> : <SignInPage />
+  if (route === 'admin' && !isAdmin) return <Navigate to="/" replace />
 
   const Page = PAGES[route] ?? Home
   const toggleTheme = () => setTheme(t => (t === 'dark' ? 'light' : 'dark'))

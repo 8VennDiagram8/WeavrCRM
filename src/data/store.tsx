@@ -31,7 +31,7 @@ const loaders: Loader[] = [
   { key: 'leads', table: 'leads', map: r => ({ id: r.id, name: r.name, company: r.company, value: Number(r.value), stage: r.stage, owner: r.owner }) },
   { key: 'tasks', table: 'tasks', map: r => ({ id: r.id, title: r.title, priority: r.priority, due: r.due, done: r.done, assignee: r.assignee, value: Number(r.value) || 0, customer: r.customer || '' }) },
   { key: 'inbox', table: 'inbox_messages', map: r => ({ id: r.id, from: r.sender, subject: r.subject, preview: r.preview, body: r.body, time: r.time, unread: r.unread, category: r.category || 'Inbox' }) },
-  { key: 'chatThreads', table: 'chat_threads', map: r => ({ id: r.id, name: r.name, status: r.status, messages: r.messages ?? [] }) },
+  { key: 'chatThreads', table: 'chat_threads', map: r => ({ id: r.id, name: r.name, status: r.status, messages: r.messages ?? [], ownerEmail: r.owner_email || undefined }) },
   { key: 'appointments', table: 'appointments', map: r => ({ id: r.id, title: r.title, withPerson: r.with_person, date: r.date, time: r.time, type: r.type, color: r.color, value: Number(r.value) || 0, status: r.status || 'Scheduled', performance: r.performance || 'Pending', location: r.location || '' }) },
   { key: 'notifications', table: 'notifications', map: r => ({ id: r.id, text: r.text, time: r.time, icon: r.icon }) },
   { key: 'training', table: 'training_courses', map: r => ({ id: r.id, title: r.title, desc: r.description, progress: r.progress, color: r.color, icon: r.icon }) },
@@ -89,7 +89,7 @@ interface StoreValue {
   addMail: (input: Omit<Mail, 'id'>) => void
   addMailCategory: (category: string) => void
   removeMailCategory: (category: string) => void
-  addThread: (name: string) => ID
+  addThread: (name: string, ownerEmail?: string) => ID
   removeThread: (id: ID) => void
   addMember: (input: Omit<Member, 'id'>) => void
   removeMember: (id: ID) => void
@@ -236,7 +236,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       messages: [...thread.messages, { id: uid(), author: 'Me', text: text.trim(), time: 'Just now', mine: true }],
     }
     setDb({ ...db, chatThreads: db.chatThreads.map(c => c.id === threadId ? updated : c) })
-    push('chat_threads', { id: updated.id, name: updated.name, status: updated.status, messages: updated.messages })
+    push('chat_threads', { id: updated.id, name: updated.name, status: updated.status, messages: updated.messages, owner_email: updated.ownerEmail ?? '' })
   }
 
   const clearNotifications = () => {
@@ -278,10 +278,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setDb({ ...db, mailCategories: db.mailCategories.filter(c => c !== category) })
   }
 
-  const addThread = (name: string) => {
-    const row: ChatThread = { id: uid(), name, status: 'online', messages: [] }
+  const addThread = (name: string, ownerEmail?: string) => {
+    const row: ChatThread = { id: uid(), name, status: 'online', messages: [], ownerEmail }
     setDb({ ...db, chatThreads: [...db.chatThreads, row] })
-    push('chat_threads', { id: row.id, name: row.name, status: row.status, messages: row.messages })
+    push('chat_threads', { id: row.id, name: row.name, status: row.status, messages: row.messages, owner_email: ownerEmail ?? '' })
     return row.id
   }
 

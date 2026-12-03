@@ -4,11 +4,14 @@ import { useAuth } from '../auth/AuthContext'
 import { useStore } from '../data/store'
 import { useToast } from '../components/Toast'
 import { Avatar, Button, Card, CardHead, Empty, Field, Modal } from '../components/ui'
+import { useIsAdmin } from '../lib/admin'
+import type { ChatThread } from '../types'
 
 export function Chat() {
   const { db, sendMessage, addThread, removeThread } = useStore()
   const { notify } = useToast()
   const { email } = useAuth()
+  const isAdmin = useIsAdmin()
   const [active, setActive] = useState(db.chatThreads[0]?.id ?? '')
   const [text, setText] = useState('')
   const [newChatOpen, setNewChatOpen] = useState(false)
@@ -19,9 +22,14 @@ export function Chat() {
   useEffect(() => {
     db.members.forEach(m => {
       if (m.email === email) return
-      if (!db.chatThreads.some(t => t.name === m.name)) addThread(m.name)
+      if (!db.chatThreads.some(t => t.name === m.name)) addThread(m.name, m.email)
     })
   }, [db.members, db.chatThreads, email, addThread])
+
+  // Admins can remove anyone's conversation. Members can remove their own;
+  // threads without an owner are legacy shared channels.
+  const canDelete = (c: ChatThread) =>
+    isAdmin || !c.ownerEmail || c.ownerEmail.toLowerCase() === (email ?? '').toLowerCase()
 
   useEffect(() => { if (feedRef.current) feedRef.current.scrollTop = feedRef.current.scrollHeight }, [thread])
 
@@ -36,7 +44,7 @@ export function Chat() {
   const createThread = (e: FormEvent) => {
     e.preventDefault()
     if (!newName.trim()) return
-    const id = addThread(newName.trim())
+    const id = addThread(newName.trim(), email ?? '')
     setActive(id)
     setNewName('')
     setNewChatOpen(false)
@@ -59,10 +67,13 @@ export function Chat() {
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[12.5px] font-semibold">{c.name}</div>
                   <div className="truncate text-[10.5px] text-muted">{c.messages[c.messages.length - 1]?.text}</div>
+                  {isAdmin && c.ownerEmail && <div className="truncate text-[10px] text-muted2">by {c.ownerEmail}</div>}
                 </div>
               </button>
               <span className={`h-[7px] w-[7px] flex-none rounded-full ${c.status === 'online' ? 'bg-good' : 'bg-muted2'}`} />
-              <button className="text-muted hover:text-bad" onClick={() => { removeThread(c.id); if (active === c.id) setActive(db.chatThreads.find(t => t.id !== c.id)?.id ?? ''); notify('Conversation removed') }} aria-label="Remove conversation"><Trash2 size={13} /></button>
+              {canDelete(c) && (
+                <button className="text-muted hover:text-bad" onClick={() => { removeThread(c.id); if (active === c.id) setActive(db.chatThreads.find(t => t.id !== c.id)?.id ?? ''); notify('Conversation removed') }} aria-label="Remove conversation"><Trash2 size={13} /></button>
+              )}
             </div>
           ))}
         </div>
@@ -76,7 +87,9 @@ export function Chat() {
               <div className="text-[13px] font-semibold">{thread.name}</div>
               <div className="flex items-center gap-1.5 text-[10.5px] text-good"><span className="h-1.5 w-1.5 rounded-full bg-good" />{thread.status}</div>
             </div>
-            <button className="ml-auto rounded-md border border-line p-1.5 text-muted hover:text-bad" onClick={() => { removeThread(thread.id); setActive(db.chatThreads.find(t => t.id !== thread.id)?.id ?? ''); notify('Conversation removed') }} aria-label="Remove conversation"><Trash2 size={15} /></button>
+            {canDelete(thread) && (
+              <button className="ml-auto rounded-md border border-line p-1.5 text-muted hover:text-bad" onClick={() => { removeThread(thread.id); setActive(db.chatThreads.find(t => t.id !== thread.id)?.id ?? ''); notify('Conversation removed') }} aria-label="Remove conversation"><Trash2 size={15} /></button>
+            )}
           </div>
           <div ref={feedRef} className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
             {thread.messages.map(m => (

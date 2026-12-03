@@ -4,11 +4,14 @@ import { useAuth } from '../auth/AuthContext'
 import { useStore } from '../data/store'
 import { useToast } from './Toast'
 import { Button } from './ui'
+import { useIsAdmin } from '../lib/admin'
+import type { ChatThread } from '../types'
 
 export function ChatBubble() {
   const { db, sendMessage, addThread, removeThread } = useStore()
   const { email } = useAuth()
   const { notify } = useToast()
+  const isAdmin = useIsAdmin()
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(db.chatThreads[0]?.id ?? '')
   const [text, setText] = useState('')
@@ -18,9 +21,12 @@ export function ChatBubble() {
   useEffect(() => {
     db.members.forEach(m => {
       if (m.email === email) return
-      if (!db.chatThreads.some(t => t.name === m.name)) addThread(m.name)
+      if (!db.chatThreads.some(t => t.name === m.name)) addThread(m.name, m.email)
     })
   }, [db.members, db.chatThreads, email, addThread])
+
+  const canDelete = (c: ChatThread) =>
+    isAdmin || !c.ownerEmail || c.ownerEmail.toLowerCase() === (email ?? '').toLowerCase()
 
   useEffect(() => {
     if (!active && db.chatThreads.length) setActive(db.chatThreads[0].id)
@@ -47,7 +53,7 @@ export function ChatBubble() {
               <div className="text-[13px] font-semibold">Team Chat</div>
               <div className="text-[10.5px] text-muted">{thread ? thread.name : 'No conversations'}</div>
             </div>
-            {thread && <Button size="icon" className="text-muted hover:text-bad" onClick={() => { removeThread(thread.id); setActive(db.chatThreads.find(t => t.id !== thread.id)?.id ?? ''); notify('Conversation removed') }} aria-label="Remove conversation"><Trash2 size={14} /></Button>}
+            {thread && canDelete(thread) && <Button size="icon" className="text-muted hover:text-bad" onClick={() => { removeThread(thread.id); setActive(db.chatThreads.find(t => t.id !== thread.id)?.id ?? ''); notify('Conversation removed') }} aria-label="Remove conversation"><Trash2 size={14} /></Button>}
             <Button size="icon" className="ml-auto" onClick={() => setOpen(false)} aria-label="Close chat"><X size={15} /></Button>
           </div>
 
