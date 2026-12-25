@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './auth/AuthContext'
 import { BrandMark, Sidebar } from './components/Sidebar'
+import { DemoBanner } from './components/DemoBanner'
 import { FloatingMenu } from './components/FloatingMenu'
 import { LoginPromo } from './components/LoginPromo'
 import { Topbar } from './components/Topbar'
@@ -36,7 +37,7 @@ const PAGES: Record<string, () => ReactNode> = {
 export default function App() {
   const { pathname } = useLocation()
   const route = pathname.replace('/', '') || 'home'
-  const { mode, session, loading: authLoading, justSignedIn, dismissWelcome } = useAuth()
+  const { mode, session, loading: authLoading, isDemo, justSignedIn, dismissWelcome } = useAuth()
   const isAdmin = useIsAdmin()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
@@ -61,8 +62,8 @@ export default function App() {
   }
 
   const isAuthRoute = route === 'signin' || route === 'signup'
-  if (mode === 'supabase' && !session && !isAuthRoute) return <Navigate to="/signin" replace />
-  if (session && isAuthRoute) return <Navigate to="/" replace />
+  if (mode === 'supabase' && !session && !isDemo && !isAuthRoute) return <Navigate to="/signin" replace />
+  if ((session || isDemo) && isAuthRoute) return <Navigate to="/" replace />
   if (isAuthRoute) return route === 'signup' ? <SignUpPage /> : <SignInPage />
   if (route === 'admin' && !isAdmin) return <Navigate to="/" replace />
 
@@ -81,6 +82,7 @@ export default function App() {
           theme={theme}
           onToggleTheme={toggleTheme}
         />
+        {isDemo && <DemoBanner />}
         <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6" key={route}>
           {route === 'settings' ? <Settings theme={theme} onToggleTheme={toggleTheme} /> : <Page />}
         </main>

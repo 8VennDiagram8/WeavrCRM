@@ -26,7 +26,9 @@ export function isAdminEmail(email: string | null | undefined): boolean {
 
 /** True when the current signed-in user has full workspace admin access. */
 export function useIsAdmin(): boolean {
-  const { email, mode } = useAuth()
+  const { email, mode, isDemo } = useAuth()
+  // Demo visitors must never reach Admin Control (which lists real workspace records).
+  if (isDemo) return false
   // Local mode is a single-user workspace, so it always has full access.
   if (mode === 'local') return true
   return isAdminEmail(email)

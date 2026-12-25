@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Check, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Users } from 'lucide-react'
+import { ArrowRight, Check, Eye, EyeOff, LockKeyhole, Mail, Play, ShieldCheck, Users } from 'lucide-react'
 import { BrandMark } from '../components/Sidebar'
 import { useAuth } from '../auth/AuthContext'
 import { useToast } from '../components/Toast'
@@ -8,6 +8,14 @@ import { Button } from '../components/ui'
 import { createAccount, sendVerificationCode } from '../lib/verification'
 
 function AuthShell({ children, heading, subtitle }: { children: ReactNode; heading: string; subtitle: string }) {
+  const { enterDemo } = useAuth()
+  const navigate = useNavigate()
+
+  const openDemo = () => {
+    enterDemo()
+    navigate('/', { replace: true })
+  }
+
   return (
     <div className="relative z-[1] flex min-h-screen">
       <aside className="relative hidden flex-1 flex-col justify-between overflow-hidden border-r border-line bg-gradient-to-br from-[#0c0f0a] to-bg p-10 lg:flex">
@@ -54,6 +62,31 @@ function AuthShell({ children, heading, subtitle }: { children: ReactNode; headi
           <h1 className="text-[26px] font-extrabold tracking-tight">{heading}</h1>
           <p className="mt-2 text-[13px] text-muted">{subtitle}</p>
           {children}
+
+          <div className="mt-6">
+            <div className="mb-5 flex items-center gap-3 text-[10.5px] font-semibold uppercase tracking-[1.2px] text-muted2">
+              <span className="h-px flex-1 bg-line" />
+              or explore first
+              <span className="h-px flex-1 bg-line" />
+            </div>
+            <button
+              type="button"
+              onClick={openDemo}
+              className="group flex w-full items-center gap-3 rounded-[11px] border border-line-strong bg-gradient-to-r from-volt/[0.12] to-volt/[0.03] p-3 text-left transition-all hover:border-volt hover:from-volt/[0.18] hover:to-volt/[0.06]"
+            >
+              <span className="grid h-9 w-9 flex-none place-items-center rounded-[9px] border border-volt/30 bg-volt/15 text-volt">
+                <Play size={15} fill="currentColor" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[13px] font-bold tracking-tight">Use Demo Workspace</span>
+                <span className="block text-[11px] text-muted">Explore the dashboard with sample data — no sign-in needed</span>
+              </span>
+              <ArrowRight size={16} className="ml-auto flex-none text-volt transition-transform group-hover:translate-x-0.5" />
+            </button>
+            <p className="mt-2.5 text-center text-[10.5px] text-muted2">
+              Demo changes stay in this browser and never sync to your account.
+            </p>
+          </div>
         </div>
       </main>
     </div>

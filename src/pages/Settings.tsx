@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Building2, Check, Clock, LogOut, Moon, Play, Plus, SlidersHorizontal, Square, Sun, Timer, Trash2, Wrench } from 'lucide-react'
+import { useAuth } from '../auth/AuthContext'
 import { useLogout } from '../auth/useLogout'
 import { useStore } from '../data/store'
 import { NAV, PROCESS_JOBS, cx, money } from '../lib/utils'
@@ -18,6 +19,7 @@ const formatDuration = (ms: number) => {
 
 export function Settings({ theme, onToggleTheme }: { theme: 'dark' | 'light'; onToggleTheme: () => void }) {
   const { notify } = useToast()
+  const { isDemo } = useAuth()
   const logout = useLogout()
   const { db, setNavVisibility, startProcess, stopProcess, addVendor, removeVendor, addService, removeService } = useStore()
   const [tab, setTab] = useState<Tab>('preferences')
@@ -60,7 +62,7 @@ export function Settings({ theme, onToggleTheme }: { theme: 'dark' | 'light'; on
       <PageHead
         title="Settings"
         subtitle="Configure your workspace and routines"
-        actions={<Button size="sm" onClick={() => { void logout() }}><LogOut size={14} /> Sign out</Button>}
+        actions={<Button size="sm" onClick={() => { void logout() }}><LogOut size={14} /> {isDemo ? 'Exit demo' : 'Sign out'}</Button>}
       />
 
       <div className="mb-5 flex flex-wrap gap-2 border-b border-line">

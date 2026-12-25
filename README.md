@@ -13,6 +13,10 @@ npm run dev
 
 Open `http://localhost:5173`. The workspace starts **completely empty** — there is no seeded or sample data anywhere. With no Supabase credentials, records you create are saved in `localStorage`; with Supabase configured, they are also synced to your project.
 
+### Demo workspace
+
+Click **Use Demo Workspace** on the landing/sign-in page to explore the full dashboard with sample data without creating an account or signing in. Demo changes are kept in a separate `localStorage` key (`weavrcrm_demo_v2`), never read from or written to Supabase, and never touch your real local workspace. A banner in the app lets you **Reset demo** or **Sign in** (which exits demo mode). Demo sessions are scoped to the browser tab via `sessionStorage`, and demo visitors do not have admin access.
+
 ## Scripts
 
 | Command | Description |

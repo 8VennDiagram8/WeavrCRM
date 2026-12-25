@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from '../auth/AuthContext'
+import { readDemoSession } from '../auth/demo'
+import { demoDB } from './demo'
 import { emptyDB } from './empty'
 import { supabase } from '../lib/supabase'
 import { uid } from '../lib/utils'
@@ -9,13 +11,14 @@ import type {
 import type { ChatThread } from '../types'
 
 const LOCAL_KEY = 'weavrcrm_v2'
+const DEMO_KEY = 'weavrcrm_demo_v2'
 
-function loadLocal(): DBShape {
+function loadLocal(key: string, fallback: () => DBShape = emptyDB): DBShape {
   try {
-    const raw = localStorage.getItem(LOCAL_KEY)
-    if (raw) return { ...emptyDB(), ...JSON.parse(raw) } as DBShape
+    const raw = localStorage.getItem(key)
+    if (raw) return { ...fallback(), ...JSON.parse(raw) } as DBShape
   } catch { /* corrupted storage — start with a blank workspace */ }
-  return emptyDB()
+  return fallback()
 }
 
 type Row = Record<string, any>
@@ -50,14 +53,14 @@ const loaders: Loader[] = [
   { key: 'workSessions', table: 'work_sessions', map: r => ({ id: r.id, checkIn: r.check_in, checkOut: r.check_out, hours: r.hours == null ? null : Number(r.hours), proofName: r.proof_name, proofUrl: r.proof_url }) },
 ]
 
-function push(table: string, row: Row) {
+function remotePush(table: string, row: Row) {
   if (!supabase) return
   void supabase.from(table).upsert(row).then(({ error }) => {
     if (error) console.warn(`[WeavrCRM] Could not sync ${table}:`, error.message)
   })
 }
 
-function drop(table: string, id: ID) {
+function remoteDrop(table: string, id: ID) {
   if (!supabase) return
   void supabase.from(table).delete().eq('id', id).then(({ error }) => {
     if (error) console.warn(`[WeavrCRM] Could not delete from ${table}:`, error.message)
@@ -68,6 +71,7 @@ interface StoreValue {
   db: DBShape
   loading: boolean
   source: 'supabase' | 'local'
+  resetDemo: () => void
   addContact: (input: Omit<Contact, 'id'>) => void
   removeContact: (id: ID) => void
   addTask: (input: Omit<Task, 'id'>) => void
@@ -127,14 +131,27 @@ interface StoreValue {
 const StoreContext = createContext<StoreValue | null>(null)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [db, setDb] = useState<DBShape>(loadLocal)
+  const { mode, session, loading: authLoading, isDemo } = useAuth()
+  const [db, setDb] = useState<DBShape>(() =>
+    readDemoSession() ? loadLocal(DEMO_KEY, demoDB) : loadLocal(LOCAL_KEY))
   const [loading, setLoading] = useState(true)
-  const { mode, session, loading: authLoading } = useAuth()
-  const authenticated = mode === 'supabase' && Boolean(session)
+  const authenticated = mode === 'supabase' && Boolean(session) && !isDemo
+
+  // Demo mode is a local sandbox: it never reads from or writes to Supabase.
+  const push = (table: string, row: Row) => { if (authenticated) remotePush(table, row) }
+  const drop = (table: string, id: ID) => { if (authenticated) remoteDrop(table, id) }
+
+  const resetDemo = () => {
+    if (!isDemo) return
+    const fresh = demoDB()
+    setDb(fresh)
+    try { localStorage.setItem(DEMO_KEY, JSON.stringify(fresh)) } catch { /* storage unavailable */ }
+  }
 
   useEffect(() => {
     if (authLoading) return
-    if (mode === 'local') { setDb(loadLocal()); setLoading(false); return }
+    if (isDemo) { setDb(loadLocal(DEMO_KEY, demoDB)); setLoading(false); return }
+    if (mode === 'local') { setDb(loadLocal(LOCAL_KEY)); setLoading(false); return }
     if (!session) { setDb(emptyDB()); setLoading(false); return }
 
     let active = true
@@ -152,12 +169,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
     })()
     return () => { active = false }
-  }, [authLoading, mode, session])
+  }, [authLoading, mode, session, isDemo])
 
   useEffect(() => {
-    if (loading || (mode === 'supabase' && !session)) return
+    if (loading) return
+    if (isDemo) {
+      try { localStorage.setItem(DEMO_KEY, JSON.stringify(db)) } catch { /* storage unavailable */ }
+      return
+    }
+    if (mode === 'supabase' && !session) return
     try { localStorage.setItem(LOCAL_KEY, JSON.stringify(db)) } catch { /* storage unavailable */ }
-  }, [db, loading, mode, session])
+  }, [db, loading, mode, session, isDemo])
 
   const addContact = (input: Omit<Contact, 'id'>) => {
     const row: Contact = { id: uid(), ...input }
@@ -465,6 +487,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value: StoreValue = {
     db, loading, source: authenticated ? 'supabase' : 'local',
+    resetDemo,
     addContact, removeContact, addTask, toggleTask, removeTask,
     addLead, moveLead, removeLead, addAppointment, removeAppointment,
     readMail, removeMail, setMailCategory, sendMessage, clearNotifications, advanceCourse,

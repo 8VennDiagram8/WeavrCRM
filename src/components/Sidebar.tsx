@@ -31,7 +31,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { db } = useStore()
-  const { email } = useAuth()
+  const { email, isDemo } = useAuth()
   const isAdmin = useIsAdmin()
   const logout = useLogout()
   const route = pathname.replace('/', '') || 'home'
@@ -107,8 +107,8 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
         <button className="flex w-full items-center gap-2.5 rounded-[9px] border border-line bg-panel p-2 text-left hover:border-line-strong hover:bg-panel2" onClick={() => go('account')}>
           <span className="grid h-8 w-8 place-items-center rounded-[9px] border border-line bg-panel3 text-muted"><UserRound size={17} /></span>
           <span className="min-w-0 leading-tight">
-            <span className="block text-xs font-semibold">Your account</span>
-            <span className="block max-w-[150px] truncate text-[10.5px] text-muted">{email ?? 'Open settings'}</span>
+            <span className="block text-xs font-semibold">{isDemo ? 'Demo workspace' : 'Your account'}</span>
+            <span className="block max-w-[150px] truncate text-[10.5px] text-muted">{isDemo ? 'Local sample data' : email ?? 'Open settings'}</span>
             {isAdmin && <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wide text-volt">Administrator</span>}
           </span>
           <ChevronRight size={16} className="ml-auto rotate-90 text-muted" />
@@ -123,7 +123,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           className="mt-1.5 flex w-full items-center gap-2.5 rounded-[9px] px-3 py-2 text-left text-[12px] text-muted hover:bg-bad/10 hover:text-bad"
           onClick={() => { void logout() }}
         >
-          <LogOut size={15} /> Sign out
+          <LogOut size={15} /> {isDemo ? 'Exit demo' : 'Sign out'}
         </button>
       </div>
     </aside>

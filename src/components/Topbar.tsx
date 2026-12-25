@@ -26,7 +26,7 @@ export function Topbar({ onMenu, theme, onToggleTheme }: { onMenu: () => void; t
   const navigate = useNavigate()
   const { db, clearNotifications } = useStore()
   const { notify } = useToast()
-  const { email } = useAuth()
+  const { email, isDemo } = useAuth()
   const isAdmin = useIsAdmin()
   const logout = useLogout()
   const [quickOpen, setQuickOpen] = useState(false)
@@ -154,7 +154,7 @@ export function Topbar({ onMenu, theme, onToggleTheme }: { onMenu: () => void; t
               className="flex h-[38px] items-center gap-2 rounded-[10px] border border-line bg-panel p-1 pr-2 text-ink2 hover:border-line-strong hover:text-ink"
               onClick={() => { setUserOpen(v => !v); setQuickOpen(false); setNotifOpen(false) }}
               aria-label="Account menu"
-              title={email ?? 'Account'}
+              title={isDemo ? 'Demo workspace' : email ?? 'Account'}
             >
               <span className="grid h-7 w-7 place-items-center rounded-[8px] border border-line bg-panel3 text-muted"><UserRound size={15} /></span>
               <ChevronDown size={14} className={`transition-transform ${userOpen ? 'rotate-180' : ''}`} />
@@ -162,8 +162,8 @@ export function Topbar({ onMenu, theme, onToggleTheme }: { onMenu: () => void; t
             {userOpen && (
               <div className="card absolute right-0 top-[46px] z-50 w-[min(260px,calc(100vw-32px))] p-2 shadow-2xl">
                 <div className="border-b border-line px-2 pb-3 pt-2">
-                  <div className="text-[11px] text-muted">Signed in as</div>
-                  <div className="truncate text-[12.5px] font-semibold">{email ?? 'Local workspace'}</div>
+                  <div className="text-[11px] text-muted">{isDemo ? 'Sandbox session' : 'Signed in as'}</div>
+                  <div className="truncate text-[12.5px] font-semibold">{isDemo ? 'Demo workspace' : email ?? 'Local workspace'}</div>
                   {isAdmin && <div className="mt-1 text-[10px] font-bold uppercase tracking-wide text-volt">Administrator · full access</div>}
                 </div>
                 {isAdmin && (
@@ -184,7 +184,7 @@ export function Topbar({ onMenu, theme, onToggleTheme }: { onMenu: () => void; t
                   className="flex w-full items-center gap-2.5 rounded-[9px] px-2 py-2 text-left text-[12.5px] text-bad hover:bg-bad/10"
                   onClick={() => { setConfirmLogout(true); setUserOpen(false) }}
                 >
-                  <LogOut size={15} /> Sign out
+                  <LogOut size={15} /> {isDemo ? 'Exit demo' : 'Sign out'}
                 </button>
               </div>
             )}
@@ -196,14 +196,18 @@ export function Topbar({ onMenu, theme, onToggleTheme }: { onMenu: () => void; t
 
       {confirmLogout && (
         <Modal
-          title="Sign out?"
+          title={isDemo ? 'Exit demo workspace?' : 'Sign out?'}
           onClose={() => setConfirmLogout(false)}
           footer={<>
             <Button onClick={() => setConfirmLogout(false)}>Cancel</Button>
-            <Button className="border-bad/40 text-bad" onClick={() => { setConfirmLogout(false); void logout() }}><LogOut size={14} /> Sign out</Button>
+            <Button className="border-bad/40 text-bad" onClick={() => { setConfirmLogout(false); void logout() }}><LogOut size={14} /> {isDemo ? 'Exit demo' : 'Sign out'}</Button>
           </>}
         >
-          <p className="text-[12.5px] leading-relaxed text-muted">You'll need to sign in again to access your workspace.</p>
+          <p className="text-[12.5px] leading-relaxed text-muted">
+            {isDemo
+              ? "You'll return to the sign-in screen. Demo changes stay in this browser and are never synced."
+              : "You'll need to sign in again to access your workspace."}
+          </p>
         </Modal>
       )}
 
